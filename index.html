@@ -1,0 +1,3364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control de trabajo</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --pendente-bg: #f59e0b;
+      --pendente-border: #d97706;
+      --pendente-text: #b45309;
+      --pago-bg: #22c55e;
+      --pago-border: #16a34a;
+      --pago-text: #15803d;
+      --adelanto-text: #dc2626;
+      --libre-bg: #ffffff;
+      --libre-border: #e2e8f0;
+      --primary: #2563eb;
+      --radius: 14px;
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 20px;
+      transition: background-color 0.2s ease, color 0.2s ease;
+      line-height: 1.4;
+      overflow-x: hidden;
+    }
+    .container { max-width: 1040px; width: 100%; margin: 0 auto; min-width: 0; }
+
+    /* Ocultar valores monetários ao mostrar a tela a terceiros */
+    body.ocultar-valores .money-blur {
+      filter: blur(7px);
+      user-select: none;
+    }
+
+    /* Tela de login / completar perfil na primeira abertura */
+    .onboarding-screen {
+      min-height: calc(100vh - 40px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+    .onboarding-screen.active { display: flex; }
+    .onboarding-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12);
+    }
+    .onboarding-card h2 { margin: 0 0 6px; font-size: 1.45rem; letter-spacing: -0.02em; }
+    .onboarding-card p { margin: 0 0 20px; color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
+    .onboarding-submit {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 13px 16px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 10px;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+    }
+    .onboarding-submit:hover { opacity: 0.95; }
+
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: flex-start; gap: 16px; margin-bottom: 16px;
+      background: var(--card);
+      padding: 18px 20px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .header-left { display: flex; flex-direction: column; gap: 10px; flex: 1 1 320px; min-width: 0; }
+    .header-title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    h1 { margin: 0; font-size: 1.55rem; letter-spacing: -0.02em; }
+
+    /* Menu de 3 traços na frente do perfil */
+    .hamburger-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .btn-hamburger {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      padding: 0;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+    .btn-hamburger:hover {
+      filter: brightness(0.97);
+      transform: scale(1.03);
+    }
+    .btn-hamburger span {
+      display: block;
+      width: 16px;
+      height: 2px;
+      border-radius: 999px;
+      background: currentColor;
+    }
+    .hamburger-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      min-width: 215px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      box-shadow: 0 14px 28px rgba(15, 23, 42, 0.18);
+      z-index: 45;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hamburger-dropdown.open {
+      display: flex;
+    }
+    .hamburger-section {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .hamburger-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0 4px;
+    }
+    .hamburger-select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .hamburger-item-btn {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+    }
+    .hamburger-item-btn:hover {
+      filter: brightness(0.97);
+    }
+    .hamburger-item-btn.alerta {
+      background: #fffbeb;
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+
+    .user-pill-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    }
+    .btn-profile {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 13px; border-radius: 999px; cursor: pointer; font-weight: 700;
+      font-size: 0.84rem; display: inline-flex; align-items: center; gap: 7px;
+      transition: background-color 0.15s ease;
+    }
+    .btn-profile:hover { filter: brightness(0.97); }
+
+    .user-totals-badge {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .user-totals-badge .pend-val { color: var(--pendente-text); }
+    .user-totals-badge .gen-val { color: var(--pago-text); }
+
+    .btn-eye-inline {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-eye-inline:hover {
+      transform: scale(1.06);
+      filter: brightness(0.97);
+    }
+    .btn-eye-inline.ativo {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+    .eye-icon-img {
+      width: 18px;
+      height: 18px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .orkut-picker-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .orkut-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .orkut-current-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid rgba(15, 23, 42, 0.25);
+      flex-shrink: 0;
+    }
+    .orkut-popover {
+      display: none;
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+      max-width: 244px;
+      align-items: center;
+      box-shadow: 0 12px 24px rgba(15, 23, 42, 0.18);
+      z-index: 40;
+    }
+    .orkut-popover.open { display: flex; }
+    .color-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid rgba(15, 23, 42, 0.2);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .color-dot:hover { transform: scale(1.15); }
+    .color-dot.active {
+      border-color: #0f172a;
+      box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--primary);
+      transform: scale(1.1);
+    }
+
+    body.tema-negro {
+      --bg: #0b1120;
+      --card: #111827;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #1e293b;
+      --libre-bg: #111827;
+      --libre-border: #1e293b;
+      --shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    body.tema-negro .hamburger-item-btn.alerta {
+      background: #451a03;
+      border-color: #b45309;
+      color: #fde68a;
+    }
+
+    body.tema-negro .tab-btn {
+      background: #1e293b;
+      color: #f8fafc;
+      border-color: #334155;
+    }
+
+    body.tema-negro .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    body.tema-negro .config-box,
+    body.tema-negro .client-summary-item,
+    body.tema-negro .profile-item,
+    body.tema-negro .backup-box,
+    body.tema-negro .month-day-row,
+    body.tema-negro .btn-hamburger,
+    body.tema-negro .hamburger-select,
+    body.tema-negro .hamburger-item-btn,
+    body.tema-negro .btn-eye-inline {
+      background: #1e293b;
+      color: #f8fafc;
+      border-color: #334155;
+    }
+
+    body.tema-negro .btn-eye-inline.ativo {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    body.tema-negro .config-box input,
+    body.tema-negro .form-field input,
+    body.tema-negro .form-field select,
+    body.tema-negro .form-field textarea,
+    body.tema-negro .calendar-header button,
+    body.tema-negro .btn-notif,
+    body.tema-negro .btn-undo,
+    body.tema-negro .btn-mini,
+    body.tema-negro .btn-cancel,
+    body.tema-negro .btn-modal-close {
+      background: #0f172a;
+      color: #f8fafc;
+      border-color: #334155;
+    }
+
+    body.tema-negro .weekdays div,
+    body.tema-negro .day.empty {
+      background: #0f172a;
+      color: #94a3b8;
+    }
+
+    .tabs-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      margin-bottom: 16px; background: var(--card); padding: 12px 14px;
+      border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow);
+    }
+    .tab-btn {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      padding: 9px 14px; border-radius: 10px; cursor: pointer; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 8px; font-size: 0.88rem;
+      min-height: 40px;
+    }
+    .tab-btn:hover { filter: brightness(0.97); }
+    .tab-btn.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+    }
+    .tab-badge {
+      font-size: 0.7rem; padding: 2px 7px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.08); font-weight: 700;
+    }
+    .tab-btn.active .tab-badge {
+      background: rgba(255, 255, 255, 0.24); color: #fff;
+    }
+    .tab-cobrar {
+      font-size: 0.78rem; padding: 2px 8px; border-radius: 999px;
+      background: #fef3c7; color: #b45309; border: 1px solid #f59e0b;
+      font-weight: 700;
+    }
+    .tab-cobrar.cero {
+      background: #dcfce7; color: #15803d; border-color: #22c55e;
+    }
+    .tab-btn.active .tab-cobrar {
+      background: #ffffff; color: #b45309; border-color: #ffffff;
+    }
+    .tab-btn.active .tab-cobrar.cero {
+      background: #ffffff; color: #15803d; border-color: #ffffff;
+    }
+    .tab-delete {
+      margin-left: 2px;
+      background: rgba(15, 23, 42, 0.12);
+      color: inherit;
+      border: none;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      font-size: 0.85rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .tab-delete:hover { background: #ef4444; color: #ffffff; }
+    .btn-add-client {
+      background: var(--primary); color: #fff; border: none; padding: 9px 15px;
+      border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 0.88rem;
+      margin-left: auto; min-height: 40px;
+    }
+    .btn-add-client:hover { opacity: 0.94; }
+
+    .top-controls {
+      display: flex; flex-direction: column; gap: 10px; align-items: stretch;
+      flex: 0 1 320px; min-width: 0;
+    }
+
+    .config-box {
+      background: var(--bg); padding: 10px 12px; border-radius: 12px;
+      border: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    }
+    .config-box label { font-size: 0.84rem; }
+    .config-box input {
+      width: 92px; padding: 7px 9px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 0.92rem; font-weight: 700; background: var(--card); color: var(--text);
+    }
+
+    .btn-pay {
+      background: #16a34a; color: white; border: none; padding: 8px 14px;
+      border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.86rem; min-height: 36px;
+    }
+    .btn-pay:hover { background: #15803d; }
+
+    .reminder-banner {
+      display: none;
+      background: #fffbeb;
+      border: 1px solid #f59e0b;
+      border-left: 5px solid #f59e0b;
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+    .reminder-banner.show { display: flex; }
+    .reminder-text strong { display: block; font-size: 1rem; color: #92400e; }
+    .reminder-text span { font-size: 0.85rem; color: #78350f; }
+    .reminder-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .btn-yes {
+      background: var(--primary); color: #fff; border: none; padding: 9px 15px;
+      border-radius: 10px; font-weight: 700; cursor: pointer; min-height: 38px;
+    }
+    .btn-no {
+      background: #64748b; color: #fff; border: none; padding: 9px 15px;
+      border-radius: 10px; font-weight: 700; cursor: pointer; min-height: 38px;
+    }
+    .btn-later {
+      background: transparent; color: #78350f; border: 1px solid #d97706;
+      padding: 9px 13px; border-radius: 10px; font-weight: 700; cursor: pointer; min-height: 38px;
+    }
+    .btn-client-pick {
+      background: #0f172a; color: #fff; border: none; padding: 9px 13px;
+      border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.85rem; min-height: 38px;
+    }
+    .btn-client-pick:hover { background: var(--primary); }
+
+    .summary {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px; margin-bottom: 16px;
+    }
+    .card {
+      background: var(--card); padding: 15px 16px; border-radius: var(--radius);
+      border: 1px solid var(--border); box-shadow: var(--shadow); min-width: 0;
+    }
+    .card span { font-size: 0.8rem; color: var(--muted); display: block; margin-bottom: 6px; font-weight: 600; }
+    .card strong { font-size: 1.25rem; letter-spacing: -0.02em; }
+    .card.pago strong.positivo { color: var(--pago-text); }
+    .card.pago strong.negativo { color: var(--adelanto-text); }
+    .card.pendente strong { color: var(--pendente-text); }
+
+    .client-summary-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+    .client-summary-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .client-summary-head strong { font-size: 0.95rem; }
+    .client-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .client-summary-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    .client-summary-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+    .client-summary-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .calendar-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: var(--card); padding: 14px 18px; border-radius: var(--radius) var(--radius) 0 0;
+      border: 1px solid var(--border); border-bottom: none; box-shadow: var(--shadow);
+      min-width: 0;
+    }
+    .calendar-header button {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 8px 14px;
+      border-radius: 10px; cursor: pointer; font-weight: 700; min-height: 38px; flex-shrink: 0;
+    }
+    .calendar-header button:hover { filter: brightness(0.97); }
+    .calendar-title-group {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-width: 0; flex: 1 1 auto; flex-wrap: wrap;
+    }
+    .calendar-header h2 {
+      margin: 0; font-size: 1.18rem; text-transform: capitalize; font-weight: 700;
+      text-align: center; min-width: 0;
+    }
+    .btn-edit-month {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      padding: 5px 10px; border-radius: 8px; cursor: pointer; font-weight: 700;
+      font-size: 0.8rem; min-height: 32px; flex-shrink: 0;
+    }
+    .btn-edit-month:hover { filter: brightness(0.96); }
+
+    .weekdays, .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      background: var(--card);
+      border-left: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+    }
+    .days-grid {
+      border-radius: 0 0 var(--radius) var(--radius);
+      overflow: hidden;
+    }
+    .weekdays div {
+      padding: 10px 4px; text-align: center; font-weight: 700; font-size: 0.82rem;
+      color: var(--muted); border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border); background: var(--bg);
+      min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .weekday-short { display: none; }
+    .day {
+      min-height: 104px; min-width: 0; padding: 8px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border); cursor: default;
+      display: flex; flex-direction: column; justify-content: space-between;
+      background: var(--libre-bg);
+      transition: filter 0.1s; user-select: none; overflow: hidden;
+    }
+    .day.empty { background: var(--bg); opacity: 0.65; cursor: default; }
+    .day.today { outline: 2px solid var(--primary); outline-offset: -2px; }
+
+    .day-top {
+      display: flex; justify-content: space-between; align-items: center;
+      width: 100%; min-width: 0; gap: 3px;
+    }
+    .day-num { font-weight: 700; font-size: 0.94rem; flex-shrink: 0; }
+    .today-badge {
+      font-size: 0.62rem; background: var(--primary); color: #fff;
+      padding: 2px 6px; border-radius: 999px; font-weight: 700; flex-shrink: 0;
+    }
+
+    .day-info {
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.25;
+      margin-top: 6px;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+    .day-sub {
+      font-size: 0.7rem;
+      opacity: 0.92;
+      font-weight: 600;
+      margin-top: 2px;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+    .day-otro {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: rgba(37, 99, 235, 0.1);
+      border-radius: 6px;
+      padding: 2px 5px;
+      margin-top: 4px;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+    body.tema-negro .day-otro {
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+    }
+
+    .day.pendente {
+      background: var(--pendente-bg);
+      border-color: var(--pendente-border);
+      color: #ffffff;
+    }
+    .day.pendente .day-num { color: #ffffff; }
+    .day.pendente .today-badge { background: #ffffff; color: #b45309; }
+
+    .day.pago {
+      background: var(--pago-bg);
+      border-color: var(--pago-border);
+      color: #ffffff;
+    }
+    .day.pago .day-num { color: #ffffff; }
+    .day.pago .today-badge { background: #ffffff; color: #15803d; }
+
+    .footer-actions {
+      margin-top: 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: center; gap: 12px;
+      font-size: 0.84rem; color: var(--muted);
+    }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-week {
+      background: #0f172a; color: white; border: none;
+      padding: 9px 14px; border-radius: 10px; cursor: pointer; font-weight: 700; min-height: 38px;
+    }
+    .btn-action {
+      background: var(--primary); color: white; border: none;
+      padding: 9px 14px; border-radius: 10px; cursor: pointer; font-weight: 700; min-height: 38px;
+    }
+    .btn-reset {
+      background: #ef4444; color: white; border: none;
+      padding: 9px 14px; border-radius: 10px; cursor: pointer; font-weight: 700; min-height: 38px;
+    }
+    .btn-notif, .btn-undo {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      padding: 9px 12px; border-radius: 10px; cursor: pointer; font-weight: 700; min-height: 38px;
+    }
+    .btn-undo:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-week:hover, .btn-action:hover, .btn-reset:hover, .btn-notif:hover, .btn-undo:not(:disabled):hover { opacity: 0.92; }
+
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      align-items: center; justify-content: center; z-index: 60; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    #modalEditarDia { z-index: 75; }
+    #modalTourGuiado { z-index: 90; }
+    .modal-card {
+      background: var(--card); border-radius: 18px; padding: 22px;
+      width: 100%; max-width: 460px; border: 1px solid var(--border);
+      box-shadow: 0 16px 36px rgba(0,0,0,0.22); max-height: 90vh; overflow-y: auto;
+    }
+    .modal-card h3 { margin: 0 0 14px; font-size: 1.18rem; }
+    .modal-header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .modal-header-top h3 { margin: 0; }
+    .btn-modal-close {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1.15rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .btn-modal-close:hover {
+      background: #ef4444;
+      color: #ffffff;
+      border-color: #ef4444;
+    }
+    .tour-badge {
+      display: inline-block; font-size: 0.76rem; font-weight: 700;
+      color: var(--primary); background: rgba(37, 99, 235, 0.12);
+      padding: 4px 10px; border-radius: 999px; margin-bottom: 10px;
+    }
+    .tour-desc { margin: 0 0 16px; color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
+    .month-days-list {
+      display: flex; flex-direction: column; gap: 6px;
+      max-height: 56vh; overflow-y: auto; padding-right: 2px;
+    }
+    .month-day-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px 11px; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--bg); font-size: 0.85rem;
+    }
+    .month-day-info {
+      display: flex; flex-direction: column; gap: 2px; min-width: 0;
+    }
+    .month-day-info strong { font-size: 0.88rem; }
+    .month-day-info small { color: var(--muted); font-size: 0.76rem; }
+    .form-field { margin-bottom: 12px; display: flex; flex-direction: column; gap: 6px; }
+    .form-field label { font-size: 0.85rem; font-weight: 700; }
+    .form-field input, .form-field select, .form-field textarea {
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+      font-size: 0.94rem; background: var(--bg); color: var(--text);
+    }
+    .form-field textarea { min-height: 150px; resize: vertical; font-family: inherit; font-size: 0.88rem; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+    .btn-cancel {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      padding: 9px 14px; border-radius: 10px; cursor: pointer; font-weight: 700; min-height: 38px;
+    }
+
+    .profile-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+    .profile-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 11px 13px; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--bg);
+    }
+    .profile-item.active { border-color: var(--primary); }
+    .profile-meta strong { display: block; font-size: 0.94rem; }
+    .profile-meta small { color: var(--muted); font-size: 0.78rem; }
+    .profile-item-actions { display: flex; gap: 6px; }
+    .btn-mini {
+      padding: 7px 11px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); cursor: pointer; font-weight: 700; font-size: 0.8rem; min-height: 34px;
+    }
+    .btn-mini.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-mini.danger {
+      background: #fee2e2; color: #b91c1c; border-color: #fca5a5;
+    }
+    .btn-mini.danger:hover {
+      background: #ef4444; color: #fff; border-color: #ef4444;
+    }
+
+    .backup-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 13px; margin-top: 14px;
+    }
+    .backup-box strong { display: block; font-size: 0.92rem; margin-bottom: 4px; }
+    .backup-box small { display: block; color: var(--muted); font-size: 0.8rem; margin-bottom: 10px; }
+    .backup-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    @media (max-width: 720px) {
+      body { padding: 8px; }
+      header { padding: 12px; gap: 10px; border-radius: 14px; }
+      h1 { font-size: 1.28rem; }
+      .top-controls { flex: 1 1 100%; }
+      .summary { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .card { padding: 11px; border-radius: 12px; }
+      .card strong { font-size: 1.08rem; }
+      .calendar-header { padding: 10px 12px; }
+      .calendar-header h2 { font-size: 0.96rem; }
+      .calendar-header button { padding: 7px 8px; font-size: 0.78rem; }
+      .btn-edit-month { padding: 4px 8px; font-size: 0.74rem; min-height: 30px; }
+      .weekday-full { display: none; }
+      .weekday-short { display: inline; }
+      .weekdays div { padding: 7px 1px; font-size: 0.74rem; }
+      .day { min-height: 78px; padding: 4px 3px; }
+      .day-num { font-size: 0.78rem; }
+      .day-info { font-size: 0.66rem; }
+      .day-sub { font-size: 0.6rem; }
+      .day-otro { font-size: 0.56rem; padding: 1px 3px; }
+      .today-badge { font-size: 0.5rem; padding: 1px 3px; }
+      .footer-actions { padding: 10px 12px; }
+      .btn-group { width: 100%; }
+      .btn-group button { flex: 1 1 calc(50% - 4px); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="onboarding-screen" id="telaLoginInicial">
+  <div class="onboarding-card">
+    <h2 id="loginTitulo">👋 Completa tu perfil</h2>
+    <p id="loginSubtitulo">Configura tu perfil inicial para entrar en <strong>Control de trabajo</strong>. Todo queda guardado en este dispositivo.</p>
+
+    <div class="form-field">
+      <label for="loginNombre" id="labelLoginNombre">Nombre *</label>
+      <input type="text" id="loginNombre" placeholder="Escribe tu nombre">
+    </div>
+
+    <div class="form-field">
+      <label for="loginRol" id="labelLoginRol">Actividad o rol (opcional)</label>
+      <input type="text" id="loginRol" placeholder="Ej.: Autónomo, técnico, obra...">
+    </div>
+
+    <div class="form-field">
+      <label for="loginPin" id="labelLoginPin">PIN de 4 dígitos (opcional)</label>
+      <input type="password" id="loginPin" maxlength="4" inputmode="numeric" placeholder="Dejar vacío si no quieres PIN">
+    </div>
+
+    <div class="form-field">
+      <label for="loginFoto" id="labelLoginFoto">Foto de perfil (opcional)</label>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span id="previaFotoLogin"></span>
+        <input type="file" id="loginFoto" accept="image/*" onchange="processarArquivoFotoLogin(event)">
+        <button type="button" class="btn-mini" id="btnQuitarFotoLogin" onclick="removerFotoLogin()">Quitar foto</button>
+      </div>
+    </div>
+
+    <button type="button" class="onboarding-submit" id="btnEntrarApp" onclick="completarLoginInicial()">Entrar al app</button>
+  </div>
+</div>
+
+<div class="container" id="appPrincipal">
+  <header>
+    <div class="header-left">
+      <div class="header-title-row">
+        <h1 id="tituloApp">📅 Control de trabajo</h1>
+      </div>
+
+      <div class="user-pill-row">
+        <div class="hamburger-wrap" id="menuTresTracosWrap">
+          <button type="button" class="btn-hamburger" id="btnMenuTresTracos" onclick="alternarMenuTresTracos(event)" title="Menú" aria-label="Menú" aria-expanded="false">
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+          <div class="hamburger-dropdown" id="dropdownMenuTresTracos">
+            <div class="hamburger-section">
+              <span class="hamburger-label" id="labelMenuIdioma">Idioma</span>
+              <select id="selectIdioma" class="hamburger-select" onchange="cambiarIdioma(this.value)" title="Idioma / Language">
+                <option value="es">🇪🇸 ES</option>
+                <option value="pt">🇧🇷 PT</option>
+                <option value="en">🇬🇧 EN</option>
+              </select>
+            </div>
+            <button type="button" class="hamburger-item-btn" id="btnAbrirTour" onclick="abrirTourGuiado(true); fecharMenuTresTracos();">
+              <span>🎯 <span id="textoTour">Tour</span></span>
+              <span>›</span>
+            </button>
+            <button type="button" class="hamburger-item-btn" id="indicadorBackup" onclick="abrirModalPerfiles(); fecharMenuTresTracos();" title="Guardar o restaurar datos">
+              <span id="textoMenuSalvar">💾 Salvar</span>
+              <span id="badgeDiasBackupMenu" style="font-size:0.75rem;"></span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="btn-profile" onclick="abrirModalPerfiles()">
+          <span id="avatarUsuarioActivo" style="display:inline-flex;align-items:center;"></span>
+          <span id="nombreUsuarioActivo">Usuario</span>
+          <span id="textoCambiarPerfil" style="color: var(--muted); font-weight: 600;">· Cambiar / Perfil</span>
+        </button>
+
+        <div class="orkut-picker-wrap" id="seletorCorWrap">
+          <button type="button" class="orkut-trigger" id="btnTriggerCor" onclick="alternarPopoverCores(event)" title="Cambiar color de fondo">
+            <span class="orkut-current-dot" id="bolinhaCorAtual"></span>
+            <span id="textoCor">Color</span>
+          </button>
+          <div class="orkut-popover" id="popoverCoresOrkut"></div>
+        </div>
+
+        <span class="user-totals-badge" id="totaisTodosContratantes">
+          <span>Todos:</span>
+          <span class="pend-val money-blur">Pendiente 0,00 €</span>
+          <span>·</span>
+          <span class="gen-val money-blur">Generado 0,00 €</span>
+        </span>
+
+        <button type="button" class="btn-eye-inline" id="btnOcultarValores" onclick="alternarOcultarValores()" title="Ocultar valores" aria-label="Ocultar valores">
+          <img src="./olho-aberto.png" alt="Ocultar valores" class="eye-icon-img" id="iconoOcultarValores">
+        </button>
+
+        <small id="subtituloContratante" style="color: var(--muted); font-weight: 600;"></small>
+      </div>
+    </div>
+
+    <div class="top-controls" id="controlesTarifaCobro" style="display: none;">
+      <div class="config-box" id="boxTarifaDiaria">
+        <label for="valorPadrao"><strong id="labelTarifaDiaria">Tarifa diaria (€):</strong></label>
+        <input type="number" id="valorPadrao" value="0" step="0.01" min="0">
+      </div>
+
+      <div class="config-box" id="boxTarifaHora" style="display: none;">
+        <label for="valorHoraPadrao"><strong id="labelTarifaHora">Precio/hora (€):</strong></label>
+        <input type="number" id="valorHoraPadrao" value="0" step="0.01" min="0">
+        <label for="horasDefecto"><strong id="labelHorasDefecto">Horas/día:</strong></label>
+        <input type="number" id="horasDefecto" value="0" step="0.5" min="0" style="width: 72px;">
+      </div>
+
+      <div class="config-box">
+        <label for="valorRecebidoInput"><strong id="labelCobradoAhora">Cobrado ahora (€):</strong></label>
+        <input type="number" id="valorRecebidoInput" placeholder="0,00" step="0.01" min="0">
+        <button class="btn-pay" id="btnAplicarCobro" onclick="abaterPagamento()">+ Aplicar</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs-bar" id="barraContratantes"></nav>
+
+  <div class="reminder-banner" id="bannerFinDeDia">
+    <div class="reminder-text" id="avisoTextoPaso1">
+      <strong id="avisoTitulo1">⏰ ¿Hoy trabajaste?</strong>
+      <span id="avisoDesc1">Aún no registraste el día de hoy. Si dices que no, se cerrará el aviso y se marcará como libre.</span>
+    </div>
+    <div class="reminder-actions" id="avisoAccionesPaso1">
+      <button class="btn-yes" id="btnAvisoSi" onclick="irPasoQuienTrabajo()">✔ Sí</button>
+      <button class="btn-no" id="btnAvisoNo" onclick="responderNoTrabajoHoy()">✖ No</button>
+      <button class="btn-later" id="btnAvisoTarde" onclick="posponerAvisoHoy()">Más tarde</button>
+    </div>
+
+    <div class="reminder-text" id="avisoTextoPaso2" style="display: none;">
+      <strong id="avisoTitulo2">👤 ¿Para quién trabajaste hoy?</strong>
+      <span id="avisoDesc2">Elige el contratante: si cobra por día se marca al instante; si cobra por hora te pedirá las horas.</span>
+    </div>
+    <div class="reminder-actions" id="avisoAccionesPaso2" style="display: none;"></div>
+  </div>
+
+  <section class="summary">
+    <div class="card">
+      <span id="cardDiasLabel">Días Trabajados (Mes)</span>
+      <strong id="totalDias">0 días</strong>
+    </div>
+    <div class="card" id="cardHoras" style="display: none;">
+      <span id="cardHorasLabel">Horas Trabajadas (Mes)</span>
+      <strong id="totalHoras">0 h</strong>
+    </div>
+    <div class="card">
+      <span id="cardLibresLabel">Días Libres (Mes)</span>
+      <strong id="totalLibres">0 días</strong>
+    </div>
+    <div class="card">
+      <span id="cardGeneradoLabel">Total Generado (Mes)</span>
+      <strong id="totalGeral" class="money-blur">0,00 €</strong>
+    </div>
+    <div class="card pago">
+      <span id="labelYaCobrado">Ya Cobrado (Saldo)</span>
+      <strong id="totalPago" class="positivo money-blur">0,00 €</strong>
+    </div>
+    <div class="card pendente">
+      <span id="cardPendienteLabel">Pendiente por Cobrar</span>
+      <strong id="totalPendente" class="money-blur">0,00 €</strong>
+    </div>
+  </section>
+
+  <section class="client-summary-box">
+    <div class="client-summary-head">
+      <strong id="tituloResumenContratantes">📊 Resumen del mes por contratante</strong>
+      <button type="button" class="btn-mini" id="btnAbrirResumenCobro" onclick="abrirModalResumenCobro()">📋 Texto para cobrar</button>
+    </div>
+    <div class="client-summary-grid" id="gridResumenContratantes"></div>
+  </section>
+
+  <div class="calendar-header">
+    <button id="btnMesAnterior" onclick="mudarMes(-1)">◀ Anterior</button>
+    <div class="calendar-title-group">
+      <h2 id="mesAnoTitulo"></h2>
+      <button type="button" class="btn-edit-month" id="btnEditarMes" onclick="abrirModalDiasMes()" title="Editar días del mes">✏️ Editar</button>
+    </div>
+    <button id="btnMesSiguiente" onclick="mudarMes(1)">Siguiente ▶</button>
+  </div>
+
+  <div class="weekdays">
+    <div><span class="weekday-full" id="wd0">Dom</span><span class="weekday-short">D</span></div>
+    <div><span class="weekday-full" id="wd1">Lun</span><span class="weekday-short">L</span></div>
+    <div><span class="weekday-full" id="wd2">Mar</span><span class="weekday-short">M</span></div>
+    <div><span class="weekday-full" id="wd3">Mié</span><span class="weekday-short">X</span></div>
+    <div><span class="weekday-full" id="wd4">Jue</span><span class="weekday-short">J</span></div>
+    <div><span class="weekday-full" id="wd5">Vie</span><span class="weekday-short">V</span></div>
+    <div><span class="weekday-full" id="wd6">Sáb</span><span class="weekday-short">S</span></div>
+  </div>
+  <div class="days-grid" id="gridCalendario"></div>
+
+  <div class="footer-actions">
+    <div id="textoRodape">💡 <strong>Editar día:</strong> pulsa <strong>✏️ Editar</strong> junto al mes y año</div>
+    <div class="btn-group">
+      <button class="btn-undo" id="btnDesfazer" onclick="desfazerUltimaAccion()" disabled title="Deshacer última acción">↩ Deshacer</button>
+      <button class="btn-notif" id="btnActivarNotif" onclick="solicitarPermisoNotificacion()">🔔 Notificaciones (19:00)</button>
+      <button class="btn-week" id="btnCerrarSemana" onclick="cerrarSemana()">📅 Cerrar semana</button>
+      <button class="btn-reset" id="btnReiniciarCobros" onclick="zerarPagamentosMes()">↺ Reiniciar cobros</button>
+      <button class="btn-action" id="btnQuitarMes" onclick="marcarTodosComoPagos()">✔ Quitar mes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Tour Guiado -->
+<div class="modal-backdrop" id="modalTourGuiado">
+  <div class="modal-card">
+    <span class="tour-badge" id="tourPasoBadge">1 / 5</span>
+    <h3 id="tourPasoTitulo"></h3>
+    <p class="tour-desc" id="tourPasoDesc"></p>
+    <div class="modal-actions" style="justify-content: space-between;">
+      <button type="button" class="btn-cancel" id="btnTourSaltar" onclick="cerrarTourGuiado(true)">Saltar</button>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn-cancel" id="btnTourAnterior" onclick="navegarTour(-1)">◀</button>
+        <button type="button" class="btn-yes" id="btnTourSiguiente" onclick="navegarTour(1)">Siguiente ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal lista de días del mes para editar -->
+<div class="modal-backdrop" id="modalEditarDiasMes">
+  <div class="modal-card">
+    <h3 id="tituloModalDiasMes">Editar días del mes</h3>
+    <div class="month-days-list" id="listaDiasMesEditar"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" onclick="fecharModalDiasMes()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal editar día (trabajo, libre o sin marcar) -->
+<div class="modal-backdrop" id="modalEditarDia">
+  <div class="modal-card">
+    <h3 id="tituloModalEditarDia">Editar día</h3>
+    <div class="form-field">
+      <label for="selectTipoDiaEditar">Estado del día</label>
+      <select id="selectTipoDiaEditar" onchange="alternarCamposTipoModalEditar()">
+        <option value="trabajo">Trabajado</option>
+        <option value="libre">Libre</option>
+        <option value="vacio">Sin marcar (limpiar)</option>
+      </select>
+    </div>
+
+    <div id="camposLibreEditarDia" style="display: none;">
+      <div class="form-field">
+        <label for="selectMotivoLibreModal">Motivo</label>
+        <select id="selectMotivoLibreModal" onchange="alternarMotivoLibrePersonalizadoModal()">
+          <option value="Descanso">Descanso</option>
+          <option value="Médico">Médico</option>
+          <option value="Negocios">Negocios</option>
+          <option value="Presupuestos">Presupuestos</option>
+          <option value="Escribir motivo...">Escribir motivo...</option>
+        </select>
+      </div>
+      <div class="form-field" id="campoMotivoLibreTextoModal" style="display: none;">
+        <label for="inputMotivoLibreTextoModal">Motivo personalizado</label>
+        <input type="text" id="inputMotivoLibreTextoModal" placeholder="Escribe el motivo">
+      </div>
+    </div>
+
+    <div id="camposTrabajoEditarDia">
+      <div class="form-field" id="campoHorasEditarDia" style="display: none;">
+        <label for="inputHorasEditarDia">Horas trabajadas</label>
+        <input type="number" id="inputHorasEditarDia" step="0.5" min="0" oninput="recalcularTotalModalEditarDia()">
+      </div>
+      <div class="form-field">
+        <label id="labelTarifaEditarDia" for="inputTarifaEditarDia">Importe total de la jornada (€)</label>
+        <input type="number" id="inputTarifaEditarDia" step="0.01" min="0" oninput="recalcularTotalModalEditarDia()">
+      </div>
+      <div class="form-field">
+        <label for="inputTotalEditarDia">Total del día (€)</label>
+        <input type="number" id="inputTotalEditarDia" step="0.01" min="0">
+      </div>
+      <div class="form-field">
+        <label for="selectEstadoPagoEditarDia">Estado de cobro</label>
+        <select id="selectEstadoPagoEditarDia">
+          <option value="pendiente">Por Cobrar (naranja)</option>
+          <option value="pagado">Pagado (verde)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" onclick="fecharModalEditarDia()">Cancelar</button>
+      <button type="button" class="btn-yes" onclick="guardarEdicionDiaModal()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal texto para cobrar / resumen del mes -->
+<div class="modal-backdrop" id="modalResumenCobro">
+  <div class="modal-card">
+    <h3>📋 Resumen para cobrar</h3>
+    <div class="form-field">
+      <label for="selectAlcanceResumen">Alcance del mensaje</label>
+      <select id="selectAlcanceResumen" onchange="actualizarTextoResumenCobro()">
+        <option value="activo">Solo contratante activo</option>
+        <option value="todos">Todos los contratantes del mes</option>
+      </select>
+    </div>
+    <div class="form-field">
+      <label for="textareaResumenCobro">Texto listo para copiar o editar</label>
+      <textarea id="textareaResumenCobro"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" onclick="fecharModalResumenCobro()">Cerrar</button>
+      <button type="button" class="btn-yes" onclick="copiarTextoResumenCobro()">Copiar texto</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de gestión de perfiles y usuarios -->
+<div class="modal-backdrop" id="modalPerfiles">
+  <div class="modal-card">
+    <div class="modal-header-top">
+      <h3>👤 Perfiles y usuarios (Offline)</h3>
+      <button type="button" class="btn-modal-close" onclick="fecharModalPerfiles()" aria-label="Cerrar" title="Cerrar">×</button>
+    </div>
+    <div id="resumoTotaisModalPerfil" style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px; font-weight: 600;"></div>
+    <div class="profile-list" id="listaPerfiles"></div>
+
+    <hr style="border: none; border-top: 1px solid var(--border); margin: 14px 0;">
+    <h4 id="tituloFormularioPerfil" style="margin: 0 0 10px; font-size: 1rem;">Crear nuevo usuario</h4>
+
+    <div class="form-field">
+      <label for="inputNombreUsuario">Nombre de usuario / perfil</label>
+      <input type="text" id="inputNombreUsuario" placeholder="Ej.: Tu nombre o perfil">
+    </div>
+    <div class="form-field">
+      <label for="inputRolUsuario">Rol o actividad (opcional)</label>
+      <input type="text" id="inputRolUsuario" placeholder="Ej.: Autónomo · Servicios">
+    </div>
+    <div class="form-field">
+      <label for="inputPinUsuario">PIN de acceso (opcional, 4 dígitos)</label>
+      <input type="password" id="inputPinUsuario" maxlength="4" inputmode="numeric" placeholder="Dejar vacío si no quieres PIN">
+    </div>
+    <div class="form-field">
+      <label for="inputFotoUsuario">Foto de perfil (opcional, guardado offline)</label>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span id="previaFotoPerfil"></span>
+        <input type="file" id="inputFotoUsuario" accept="image/*" onchange="processarArquivoFotoPerfil(event)">
+        <button type="button" class="btn-mini" onclick="removerFotoPerfilRascunho()">Quitar foto</button>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" onclick="limpiarFormularioPerfil()">Limpiar</button>
+      <button type="button" class="btn-yes" onclick="guardarPerfilUsuario()">Guardar perfil</button>
+    </div>
+
+    <div class="backup-box">
+      <strong>💾 Guardar datos</strong>
+      <small id="textoUltimoBackupModal">Descarga un archivo de seguridad para guardar tus datos o restaurarlos en este u otro dispositivo.</small>
+      <div class="backup-actions">
+        <button type="button" class="btn-mini primary" onclick="exportarBackupJSON()">⬇ Guardar datos</button>
+        <button type="button" class="btn-mini" onclick="abrirSelectorBackup()">⬆ Restaurar datos</button>
+        <input type="file" id="inputImportarBackup" accept=".json,application/json" style="display:none;" onchange="importarBackupJSON(event)">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal para nuevo contratante -->
+<div class="modal-backdrop" id="modalNuevoContratante">
+  <div class="modal-card">
+    <h3>Nuevo contratante</h3>
+    <div class="form-field">
+      <label for="inputNombreContratante">Nombre</label>
+      <input type="text" id="inputNombreContratante" placeholder="Nombre del contratante">
+    </div>
+    <div class="form-field">
+      <label for="selectModoCobro">Tipo de cobro</label>
+      <select id="selectModoCobro" onchange="alternarCamposModal()">
+        <option value="dia">Por día (tarifa diaria)</option>
+        <option value="hora">Por hora (horas × precio/hora)</option>
+      </select>
+    </div>
+    <div class="form-field" id="campoTarifaModal">
+      <label for="inputTarifaModal">Tarifa por defecto (€)</label>
+      <input type="number" id="inputTarifaModal" value="0" step="0.01" min="0">
+    </div>
+    <div class="form-field" id="campoHorasModal" style="display: none;">
+      <label for="inputHorasModal">Horas por defecto al marcar un día</label>
+      <input type="number" id="inputHorasModal" value="0" step="0.5" min="0">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="fecharModalContratante()">Cancelar</button>
+      <button class="btn-yes" onclick="crearContratante()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const HORA_AVISO = 19;
+  const MOTIVOS_PREDEFINIDOS = ['Descanso', 'Médico', 'Negocios', 'Presupuestos'];
+  const CORES_ORKUT = [
+    { id: 'claro', nome: 'Gris claro', bg: '#f1f5f9', primary: '#2563eb' },
+    { id: 'orkut_azul', nome: 'Orkut Azul', bg: '#bfdbfe', primary: '#1d4ed8' },
+    { id: 'orkut_rosa', nome: 'Orkut Rosa', bg: '#f472b6', primary: '#db2777' },
+    { id: 'orkut_menta', nome: 'Orkut Menta', bg: '#bbf7d0', primary: '#15803d' },
+    { id: 'orkut_lavanda', nome: 'Orkut Lavanda', bg: '#ddd6fe', primary: '#6d28d9' },
+    { id: 'orkut_areia', nome: 'Orkut Arena', bg: '#fde68a', primary: '#b45309' },
+    { id: 'coral', nome: 'Coral', bg: '#fecaca', primary: '#dc2626' },
+    { id: 'turquesa', nome: 'Turquesa', bg: '#99f6e4', primary: '#0f766e' },
+    { id: 'pessego', nome: 'Melocotón', bg: '#fed7aa', primary: '#c2410c' },
+    { id: 'lima', nome: 'Lima', bg: '#d9f99d', primary: '#4d7c0f' },
+    { id: 'cielo', nome: 'Cielo', bg: '#bae6fd', primary: '#0369a1' },
+    { id: 'fucsia', nome: 'Fucsia', bg: '#f5d0fe', primary: '#a21caf' },
+    { id: 'orkut_negro', nome: 'Orkut Negro', bg: '#0b1120', primary: '#38bdf8' }
+  ];
+
+  const TEXTOS_IDIOMA = {
+    es: {
+      locale: 'es-ES',
+      tituloApp: '📅 Control de trabajo',
+      menuIdioma: 'Idioma',
+      ocultar: 'Ocultar',
+      mostrar: 'Mostrar',
+      tour: 'Tour',
+      cambiarPerfil: '· Cambiar / Perfil',
+      color: 'Color',
+      todos: 'Todos:',
+      pendiente: 'Pendiente',
+      generado: 'Generado',
+      salvar: '💾 Salvar',
+      tarifaDiaria: 'Tarifa diaria (€):',
+      tarifaHora: 'Precio/hora (€):',
+      horasDefecto: 'Horas/día:',
+      cobradoAhora: 'Cobrado ahora (€):',
+      aplicar: '+ Aplicar',
+      diasMes: 'Días Trabajados (Mes)',
+      horasMes: 'Horas Trabajadas (Mes)',
+      libresMes: 'Días Libres (Mes)',
+      generadoMes: 'Total Generado (Mes)',
+      pendienteMes: 'Pendiente por Cobrar',
+      resumenContratantes: '📊 Resumen del mes por contratante',
+      textoCobrar: '📋 Texto para cobrar',
+      anterior: '◀ Anterior',
+      siguiente: 'Siguiente ▶',
+      editar: '✏️ Editar',
+      weekdays: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'],
+      rodape: '💡 <strong>Editar día:</strong> pulsa <strong>✏️ Editar</strong> junto al mes y año',
+      deshacer: '↩ Deshacer',
+      notif: '🔔 Notificaciones (19:00)',
+      cerrarSemana: '📅 Cerrar semana',
+      reiniciarCobros: '↺ Reiniciar cobros',
+      quitarMes: '✔ Quitar mes',
+      tourSaltar: 'Saltar',
+      tourAnterior: '◀',
+      tourSiguiente: 'Siguiente ▶',
+      tourListo: '¡Listo!',
+      tourPasos: [
+        { titulo: '1. Menú, perfil e idioma', desc: 'Usa el menú de 3 rayas junto a tu perfil para cambiar el idioma (ES/PT/EN), iniciar el tour o guardar tus datos.' },
+        { titulo: '2. Contratantes y tarifas', desc: 'Crea contratantes por día o por hora y ajusta tarifas o pagos recibidos desde la cabecera.' },
+        { titulo: '3. Calendario y edición', desc: 'Revisa los días del mes y pulsa ✏️ Editar junto al mes y año para marcar días trabajados, libres o pagos.' },
+        { titulo: '4. Resumen y texto para cobrar', desc: 'Consulta los totales por contratante y genera un texto listo para copiar y enviar.' },
+        { titulo: '5. Copia de seguridad', desc: 'Exporta un archivo .json desde Salvar para mantener tus registros seguros.' }
+      ]
+    },
+    pt: {
+      locale: 'pt-BR',
+      tituloApp: '📅 Controle de trabalho',
+      menuIdioma: 'Idioma',
+      ocultar: 'Ocultar',
+      mostrar: 'Mostrar',
+      tour: 'Tour',
+      cambiarPerfil: '· Trocar / Perfil',
+      color: 'Cor',
+      todos: 'Todos:',
+      pendiente: 'Pendente',
+      generado: 'Gerado',
+      salvar: '💾 Salvar',
+      tarifaDiaria: 'Diária (€):',
+      tarifaHora: 'Valor/hora (€):',
+      horasDefecto: 'Horas/dia:',
+      cobradoAhora: 'Recebido agora (€):',
+      aplicar: '+ Aplicar',
+      diasMes: 'Dias Trabalhados (Mês)',
+      horasMes: 'Horas Trabalhadas (Mês)',
+      libresMes: 'Dias Livres (Mês)',
+      generadoMes: 'Total Gerado (Mês)',
+      pendienteMes: 'Pendente a Receber',
+      resumenContratantes: '📊 Resumo do mês por contratante',
+      textoCobrar: '📋 Texto para cobrar',
+      anterior: '◀ Anterior',
+      siguiente: 'Próximo ▶',
+      editar: '✏️ Editar',
+      weekdays: ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'],
+      rodape: '💡 <strong>Editar dia:</strong> toque em <strong>✏️ Editar</strong> ao lado do mês e ano',
+      deshacer: '↩ Desfazer',
+      notif: '🔔 Notificações (19:00)',
+      cerrarSemana: '📅 Fechar semana',
+      reiniciarCobros: '↺ Zerar recebimentos',
+      quitarMes: '✔ Limpar mês',
+      tourSaltar: 'Pular',
+      tourAnterior: '◀',
+      tourSiguiente: 'Próximo ▶',
+      tourListo: 'Concluir!',
+      tourPasos: [
+        { titulo: '1. Menu, perfil e idioma', desc: 'Use o menu de 3 traços ao lado do seu perfil para trocar o idioma (ES/PT/EN), abrir o tour ou salvar seus dados.' },
+        { titulo: '2. Contratantes e tarifas', desc: 'Cadastre contratantes por dia ou por hora e ajuste tarifas ou pagamentos recebidos.' },
+        { titulo: '3. Calendário e edição', desc: 'Acompanhe o mês e toque em ✏️ Editar ao lado do mês e ano para marcar dias trabalhados, livres ou pagos.' },
+        { titulo: '4. Resumo e cobrança', desc: 'Veja os totais por contratante e gere um texto pronto para copiar e cobrar.' },
+        { titulo: '5. Backup em JSON', desc: 'Exporte um arquivo .json em Salvar para manter seus registros protegidos.' }
+      ]
+    },
+    en: {
+      locale: 'en-US',
+      tituloApp: '📅 Work Tracker',
+      menuIdioma: 'Language',
+      ocultar: 'Hide',
+      mostrar: 'Show',
+      tour: 'Tour',
+      cambiarPerfil: '· Switch / Profile',
+      color: 'Color',
+      todos: 'All:',
+      pendiente: 'Pending',
+      generado: 'Earned',
+      salvar: '💾 Save',
+      tarifaDiaria: 'Daily rate (€):',
+      tarifaHora: 'Hourly rate (€):',
+      horasDefecto: 'Hours/day:',
+      cobradoAhora: 'Received now (€):',
+      aplicar: '+ Apply',
+      diasMes: 'Days Worked (Month)',
+      horasMes: 'Hours Worked (Month)',
+      libresMes: 'Free Days (Month)',
+      generadoMes: 'Total Earned (Month)',
+      pendienteMes: 'Pending Collection',
+      resumenContratantes: '📊 Monthly summary by client',
+      textoCobrar: '📋 Billing text',
+      anterior: '◀ Prev',
+      siguiente: 'Next ▶',
+      editar: '✏️ Edit',
+      weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+      rodape: '💡 <strong>Edit day:</strong> tap <strong>✏️ Edit</strong> next to month and year',
+      deshacer: '↩ Undo',
+      notif: '🔔 Reminders (19:00)',
+      cerrarSemana: '📅 Close week',
+      reiniciarCobros: '↺ Reset payments',
+      quitarMes: '✔ Clear month',
+      tourSaltar: 'Skip',
+      tourAnterior: '◀',
+      tourSiguiente: 'Next ▶',
+      tourListo: 'Done!',
+      tourPasos: [
+        { titulo: '1. Menu, profile & language', desc: 'Use the 3-line menu next to your profile to switch language (ES/PT/EN), open the tour, or save your data.' },
+        { titulo: '2. Clients & rates', desc: 'Add daily or hourly clients and update rates or received payments from the header.' },
+        { titulo: '3. Calendar & editing', desc: 'Check your month and tap ✏️ Edit next to month and year to mark worked, free, or paid days.' },
+        { titulo: '4. Summary & billing text', desc: 'Review totals per client and copy a ready-to-send billing summary.' },
+        { titulo: '5. JSON backup', desc: 'Export a .json backup under Save to keep your records safe.' }
+      ]
+    }
+  };
+
+  function detectarIdiomaPadrao() {
+    const nav = (navigator.language || 'es').toLowerCase();
+    if (nav.startsWith('pt')) return 'pt';
+    if (nav.startsWith('en')) return 'en';
+    return 'es';
+  }
+
+  let dataAtual = new Date();
+  let editandoPerfilId = null;
+  let fotoRascunhoPerfil = '';
+  let fotoLoginRascunho = '';
+  let chaveDiaEditando = null;
+  let ultimoSnapshotWorkspace = null;
+  let passoTourAtual = 0;
+
+  function criarWorkspacePadrao() {
+    return {
+      contratanteAtivoId: null,
+      contratantes: [],
+      dadosPorContratante: {}
+    };
+  }
+
+  let estadoGlobal = JSON.parse(localStorage.getItem('calendario_autonomo_usuarios_v3'));
+
+  if (!estadoGlobal) {
+    const usuarioInicialId = 'user_principal';
+    estadoGlobal = {
+      perfilConfigurado: false,
+      usuarioAtivoId: usuarioInicialId,
+      corFundoId: 'claro',
+      ultimoBackupISO: '',
+      idioma: detectarIdiomaPadrao(),
+      ocultarValores: false,
+      tourConcluido: false,
+      usuarios: [
+        {
+          id: usuarioInicialId,
+          nome: '',
+          rol: '',
+          pin: '',
+          foto: ''
+        }
+      ],
+      workspaces: {
+        [usuarioInicialId]: criarWorkspacePadrao()
+      }
+    };
+    localStorage.setItem('calendario_autonomo_usuarios_v3', JSON.stringify(estadoGlobal));
+  }
+
+  if (typeof estadoGlobal.perfilConfigurado !== 'boolean') {
+    estadoGlobal.perfilConfigurado = Array.isArray(estadoGlobal.usuarios)
+      && estadoGlobal.usuarios.some(u => u && typeof u.nome === 'string' && u.nome.trim().length > 0);
+  }
+  if (!estadoGlobal.corFundoId) {
+    estadoGlobal.corFundoId = 'claro';
+  }
+  if (typeof estadoGlobal.ultimoBackupISO !== 'string') {
+    estadoGlobal.ultimoBackupISO = '';
+  }
+  if (!TEXTOS_IDIOMA[estadoGlobal.idioma]) {
+    estadoGlobal.idioma = detectarIdiomaPadrao();
+  }
+  if (typeof estadoGlobal.ocultarValores !== 'boolean') {
+    estadoGlobal.ocultarValores = false;
+  }
+  if (typeof estadoGlobal.tourConcluido !== 'boolean') {
+    estadoGlobal.tourConcluido = false;
+  }
+
+  let pospuestoHoy = localStorage.getItem('autonomo_pospuesto_dia') || '';
+  let notificadoHoy = localStorage.getItem('autonomo_notificado_dia') || '';
+
+  const inputValorPadrao = document.getElementById('valorPadrao');
+  const inputValorHoraPadrao = document.getElementById('valorHoraPadrao');
+  const inputHorasDefecto = document.getElementById('horasDefecto');
+
+  function tx(chave) {
+    const pack = TEXTOS_IDIOMA[estadoGlobal.idioma] || TEXTOS_IDIOMA.es;
+    return pack[chave] !== undefined ? pack[chave] : TEXTOS_IDIOMA.es[chave];
+  }
+
+  function salvarEstado() {
+    try {
+      localStorage.setItem('calendario_autonomo_usuarios_v3', JSON.stringify(estadoGlobal));
+    } catch (err) {
+      alert('No se pudo guardar (posible límite de espacio en el navegador). Intenta usar una foto más ligera.');
+    }
+  }
+
+  function alternarMenuTresTracos(event) {
+    event.stopPropagation();
+    const drop = document.getElementById('dropdownMenuTresTracos');
+    const btn = document.getElementById('btnMenuTresTracos');
+    if (!drop) return;
+    const vaiAbrir = !drop.classList.contains('open');
+    drop.classList.toggle('open', vaiAbrir);
+    if (btn) btn.setAttribute('aria-expanded', vaiAbrir ? 'true' : 'false');
+  }
+
+  function fecharMenuTresTracos() {
+    const drop = document.getElementById('dropdownMenuTresTracos');
+    const btn = document.getElementById('btnMenuTresTracos');
+    if (drop) drop.classList.remove('open');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function cambiarIdioma(novoIdioma) {
+    if (!TEXTOS_IDIOMA[novoIdioma]) return;
+    estadoGlobal.idioma = novoIdioma;
+    document.documentElement.lang = novoIdioma;
+    salvarEstado();
+    aplicarTextosIdioma();
+    renderizarTudo();
+  }
+
+  function aplicarTextosIdioma() {
+    const sel = document.getElementById('selectIdioma');
+    if (sel) sel.value = estadoGlobal.idioma;
+
+    document.getElementById('tituloApp').textContent = tx('tituloApp');
+    document.getElementById('labelMenuIdioma').textContent = tx('menuIdioma');
+    document.getElementById('textoTour').textContent = tx('tour');
+    document.getElementById('textoMenuSalvar').textContent = tx('salvar');
+    document.getElementById('textoCambiarPerfil').textContent = tx('cambiarPerfil');
+    document.getElementById('textoCor').textContent = tx('color');
+    document.getElementById('labelTarifaDiaria').textContent = tx('tarifaDiaria');
+    document.getElementById('labelTarifaHora').textContent = tx('tarifaHora');
+    document.getElementById('labelHorasDefecto').textContent = tx('horasDefecto');
+    document.getElementById('labelCobradoAhora').textContent = tx('cobradoAhora');
+    document.getElementById('btnAplicarCobro').textContent = tx('aplicar');
+    document.getElementById('cardDiasLabel').textContent = tx('diasMes');
+    document.getElementById('cardHorasLabel').textContent = tx('horasMes');
+    document.getElementById('cardLibresLabel').textContent = tx('libresMes');
+    document.getElementById('cardGeneradoLabel').textContent = tx('generadoMes');
+    document.getElementById('cardPendienteLabel').textContent = tx('pendienteMes');
+    document.getElementById('tituloResumenContratantes').textContent = tx('resumenContratantes');
+    document.getElementById('btnAbrirResumenCobro').textContent = tx('textoCobrar');
+    document.getElementById('btnMesAnterior').textContent = tx('anterior');
+    document.getElementById('btnMesSiguiente').textContent = tx('siguiente');
+    document.getElementById('btnEditarMes').textContent = tx('editar');
+    document.getElementById('textoRodape').innerHTML = tx('rodape');
+    document.getElementById('btnDesfazer').textContent = tx('deshacer');
+    document.getElementById('btnActivarNotif').textContent = tx('notif');
+    document.getElementById('btnCerrarSemana').textContent = tx('cerrarSemana');
+    document.getElementById('btnReiniciarCobros').textContent = tx('reiniciarCobros');
+    document.getElementById('btnQuitarMes').textContent = tx('quitarMes');
+
+    const wds = tx('weekdays');
+    for (let i = 0; i < 7; i++) {
+      const el = document.getElementById(`wd${i}`);
+      if (el && wds[i]) el.textContent = wds[i];
+    }
+    aplicarOcultarValores();
+    renderizarPasoTour();
+  }
+
+  function alternarOcultarValores() {
+    estadoGlobal.ocultarValores = !estadoGlobal.ocultarValores;
+    salvarEstado();
+    aplicarOcultarValores();
+  }
+
+  function aplicarOcultarValores() {
+    const oculto = !!estadoGlobal.ocultarValores;
+    document.body.classList.toggle('ocultar-valores', oculto);
+
+    const btn = document.getElementById('btnOcultarValores');
+    if (btn) {
+      btn.classList.toggle('ativo', oculto);
+      const label = oculto ? tx('mostrar') : tx('ocultar');
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+    }
+
+    const img = document.getElementById('iconoOcultarValores');
+    if (img) {
+      img.src = oculto ? './olho-fechado.png' : './olho-aberto.png';
+      img.alt = oculto ? tx('mostrar') : tx('ocultar');
+    }
+  }
+
+  function abrirTourGuiado(forcar = false) {
+    if (!forcar && estadoGlobal.tourConcluido) return;
+    passoTourAtual = 0;
+    renderizarPasoTour();
+    document.getElementById('modalTourGuiado').classList.add('open');
+  }
+
+  function renderizarPasoTour() {
+    const pasos = tx('tourPasos');
+    const paso = pasos[passoTourAtual] || pasos[0];
+    document.getElementById('tourPasoBadge').textContent = `${passoTourAtual + 1} / ${pasos.length}`;
+    document.getElementById('tourPasoTitulo').textContent = paso.titulo;
+    document.getElementById('tourPasoDesc').textContent = paso.desc;
+    document.getElementById('btnTourSaltar').textContent = tx('tourSaltar');
+    document.getElementById('btnTourAnterior').textContent = tx('tourAnterior');
+    document.getElementById('btnTourAnterior').disabled = passoTourAtual === 0;
+    const esUltimo = passoTourAtual === pasos.length - 1;
+    document.getElementById('btnTourSiguiente').textContent = esUltimo ? tx('tourListo') : tx('tourSiguiente');
+  }
+
+  function navegarTour(delta) {
+    const pasos = tx('tourPasos');
+    if (delta > 0 && passoTourAtual >= pasos.length - 1) {
+      cerrarTourGuiado(true);
+      return;
+    }
+    passoTourAtual = Math.max(0, Math.min(pasos.length - 1, passoTourAtual + delta));
+    renderizarPasoTour();
+  }
+
+  function cerrarTourGuiado(marcarConcluido = true) {
+    if (marcarConcluido) {
+      estadoGlobal.tourConcluido = true;
+      salvarEstado();
+    }
+    document.getElementById('modalTourGuiado').classList.remove('open');
+  }
+
+  function atualizarVisibilidadeTelaInicial() {
+    const telaLogin = document.getElementById('telaLoginInicial');
+    const appPrincipal = document.getElementById('appPrincipal');
+    const precisaCompletar = !estadoGlobal.perfilConfigurado
+      || !Array.isArray(estadoGlobal.usuarios)
+      || estadoGlobal.usuarios.length === 0
+      || !obterUsuarioAtivo().nome
+      || !obterUsuarioAtivo().nome.trim();
+
+    if (precisaCompletar) {
+      if (telaLogin) telaLogin.classList.add('active');
+      if (appPrincipal) appPrincipal.style.display = 'none';
+      atualizarPreviaFotoLogin();
+    } else {
+      if (telaLogin) telaLogin.classList.remove('active');
+      if (appPrincipal) appPrincipal.style.display = 'block';
+    }
+  }
+
+  function atualizarPreviaFotoLogin() {
+    const previa = document.getElementById('previaFotoLogin');
+    if (previa) {
+      previa.innerHTML = renderizarAvatarHTML(fotoLoginRascunho, 48);
+    }
+  }
+
+  function processarArquivoFotoLogin(event) {
+    const arquivo = event.target.files && event.target.files[0];
+    if (!arquivo) return;
+    comprimirImagemBase64(arquivo, (dataUrl) => {
+      fotoLoginRascunho = dataUrl;
+      atualizarPreviaFotoLogin();
+    });
+  }
+
+  function removerFotoLogin() {
+    fotoLoginRascunho = '';
+    const input = document.getElementById('loginFoto');
+    if (input) input.value = '';
+    atualizarPreviaFotoLogin();
+  }
+
+  function completarLoginInicial() {
+    const nome = document.getElementById('loginNombre').value.trim();
+    const rol = document.getElementById('loginRol').value.trim();
+    const pin = document.getElementById('loginPin').value.trim();
+
+    if (!nome) {
+      alert('Escribe tu nombre para completar el perfil.');
+      return;
+    }
+
+    if (pin && !/^\d{4}$/.test(pin)) {
+      alert('Si indicas un PIN, debe tener exactamente 4 números.');
+      return;
+    }
+
+    const u = obterUsuarioAtivo();
+    u.nome = nome;
+    u.rol = rol;
+    u.pin = pin;
+    u.foto = fotoLoginRascunho;
+    estadoGlobal.perfilConfigurado = true;
+
+    if (!estadoGlobal.workspaces[u.id]) {
+      estadoGlobal.workspaces[u.id] = criarWorkspacePadrao();
+    }
+
+    salvarEstado();
+    atualizarVisibilidadeTelaInicial();
+    sincronizarControlesContratante();
+    renderizarTudo();
+    abrirTourGuiado(false);
+  }
+
+  function comprimirImagemBase64(arquivo, callback) {
+    const leitor = new FileReader();
+    leitor.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const tamanhoMax = 160;
+        const canvas = document.createElement('canvas');
+        let largura = img.width;
+        let altura = img.height;
+
+        if (largura > altura) {
+          if (largura > tamanhoMax) {
+            altura = Math.round((altura * tamanhoMax) / largura);
+            largura = tamanhoMax;
+          }
+        } else {
+          if (altura > tamanhoMax) {
+            largura = Math.round((largura * tamanhoMax) / altura);
+            altura = tamanhoMax;
+          }
+        }
+
+        canvas.width = largura;
+        canvas.height = altura;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, largura, altura);
+        callback(canvas.toDataURL('image/jpeg', 0.8));
+      };
+      img.src = e.target.result;
+    };
+    leitor.readAsDataURL(arquivo);
+  }
+
+  function registrarDeshacer() {
+    const ws = obterWorkspaceUsuario();
+    ultimoSnapshotWorkspace = JSON.stringify(ws);
+    atualizarBotaoDeshacer();
+  }
+
+  function desfazerUltimaAccion() {
+    if (!ultimoSnapshotWorkspace) return;
+    const u = obterUsuarioAtivo();
+    estadoGlobal.workspaces[u.id] = JSON.parse(ultimoSnapshotWorkspace);
+    ultimoSnapshotWorkspace = null;
+    salvarEstado();
+    sincronizarControlesContratante();
+    renderizarTudo();
+    atualizarBotaoDeshacer();
+  }
+
+  function atualizarBotaoDeshacer() {
+    const btn = document.getElementById('btnDesfazer');
+    if (btn) {
+      btn.disabled = !ultimoSnapshotWorkspace;
+    }
+  }
+
+  function atualizarIndicadorBackup() {
+    const itemBtn = document.getElementById('indicadorBackup');
+    const badgeDias = document.getElementById('badgeDiasBackupMenu');
+    const modalText = document.getElementById('textoUltimoBackupModal');
+    const iso = estadoGlobal.ultimoBackupISO;
+    const labelBase = tx('salvar');
+
+    if (itemBtn) {
+      itemBtn.querySelector('#textoMenuSalvar').textContent = labelBase;
+    }
+
+    if (!iso) {
+      if (itemBtn) itemBtn.classList.add('alerta');
+      if (badgeDias) badgeDias.textContent = '!';
+      if (modalText) {
+        modalText.textContent = 'Aún no guardaste una copia externa de tus datos. Pulsa en Guardar datos para descargarla.';
+      }
+      return;
+    }
+
+    const fechaBackup = new Date(iso);
+    const diffDias = Math.max(0, Math.floor((Date.now() - fechaBackup.getTime()) / (1000 * 60 * 60 * 24)));
+    const fechaCorta = fechaBackup.toLocaleDateString(tx('locale'));
+
+    if (itemBtn) {
+      if (diffDias >= 15) {
+        itemBtn.classList.add('alerta');
+        if (badgeDias) badgeDias.textContent = `${diffDias}d`;
+      } else {
+        itemBtn.classList.remove('alerta');
+        if (badgeDias) badgeDias.textContent = '';
+      }
+    }
+
+    if (modalText) {
+      modalText.textContent = `Último guardado: ${fechaCorta} (hace ${diffDias} ${diffDias === 1 ? 'día' : 'días'}).`;
+    }
+  }
+
+  function alternarPopoverCores(event) {
+    event.stopPropagation();
+    fecharMenuTresTracos();
+    const pop = document.getElementById('popoverCoresOrkut');
+    if (pop) {
+      pop.classList.toggle('open');
+    }
+  }
+
+  document.addEventListener('click', (event) => {
+    const wrap = document.getElementById('seletorCorWrap');
+    const pop = document.getElementById('popoverCoresOrkut');
+    if (pop && wrap && !wrap.contains(event.target)) {
+      pop.classList.remove('open');
+    }
+
+    const menuWrap = document.getElementById('menuTresTracosWrap');
+    const menuDrop = document.getElementById('dropdownMenuTresTracos');
+    if (menuDrop && menuWrap && !menuWrap.contains(event.target)) {
+      fecharMenuTresTracos();
+    }
+  });
+
+  function aplicarCorFundo(corId) {
+    const tema = CORES_ORKUT.find(c => c.id === corId) || CORES_ORKUT[0];
+    estadoGlobal.corFundoId = tema.id;
+
+    const ehNegro = tema.id === 'orkut_negro';
+    document.body.classList.toggle('tema-negro', ehNegro);
+
+    if (!ehNegro) {
+      document.documentElement.style.setProperty('--bg', tema.bg);
+      document.documentElement.style.setProperty('--primary', tema.primary);
+      document.body.style.backgroundColor = tema.bg;
+    } else {
+      document.documentElement.style.removeProperty('--bg');
+      document.documentElement.style.setProperty('--primary', tema.primary);
+      document.body.style.backgroundColor = '';
+    }
+
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', tema.primary);
+
+    renderizarBolinhasOrkut();
+    salvarEstado();
+  }
+
+  function renderizarBolinhasOrkut() {
+    const temaAtual = CORES_ORKUT.find(c => c.id === estadoGlobal.corFundoId) || CORES_ORKUT[0];
+    const bolinhaAtual = document.getElementById('bolinhaCorAtual');
+    if (bolinhaAtual) {
+      bolinhaAtual.style.backgroundColor = temaAtual.bg;
+    }
+
+    const popover = document.getElementById('popoverCoresOrkut');
+    if (!popover) return;
+    popover.innerHTML = '';
+
+    CORES_ORKUT.forEach(cor => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `color-dot ${estadoGlobal.corFundoId === cor.id ? 'active' : ''}`;
+      btn.style.backgroundColor = cor.bg;
+      btn.title = cor.nome;
+      btn.setAttribute('aria-label', cor.nome);
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        aplicarCorFundo(cor.id);
+        popover.classList.remove('open');
+      };
+      popover.appendChild(btn);
+    });
+  }
+
+  function exportarBackupJSON() {
+    estadoGlobal.ultimoBackupISO = new Date().toISOString();
+    salvarEstado();
+    atualizarIndicadorBackup();
+
+    const payload = {
+      app: 'control_de_trabajo',
+      version: 3,
+      exportadoEn: estadoGlobal.ultimoBackupISO,
+      estado: estadoGlobal
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const fecha = formatarChaveData(new Date());
+    link.href = url;
+    link.download = `control-de-trabajo-datos-${fecha}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  function abrirSelectorBackup() {
+    const input = document.getElementById('inputImportarBackup');
+    if (input) {
+      input.value = '';
+      input.click();
+    }
+  }
+
+  function importarBackupJSON(event) {
+    const arquivo = event.target.files && event.target.files[0];
+    if (!arquivo) return;
+
+    const leitor = new FileReader();
+    leitor.onload = (e) => {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        const candidato = parsed && parsed.estado ? parsed.estado : parsed;
+
+        if (!candidato || !Array.isArray(candidato.usuarios) || candidato.usuarios.length === 0 || !candidato.workspaces) {
+          alert('El archivo seleccionado no tiene un formato de datos válido.');
+          return;
+        }
+
+        const confirmar = confirm('¿Restaurar estos datos guardados? Se reemplazarán los datos actuales del navegador.');
+        if (!confirmar) return;
+
+        estadoGlobal = candidato;
+        estadoGlobal.perfilConfigurado = estadoGlobal.usuarios.some(u => u && typeof u.nome === 'string' && u.nome.trim().length > 0);
+        if (!estadoGlobal.corFundoId) estadoGlobal.corFundoId = 'claro';
+        if (typeof estadoGlobal.ultimoBackupISO !== 'string') estadoGlobal.ultimoBackupISO = new Date().toISOString();
+        if (!TEXTOS_IDIOMA[estadoGlobal.idioma]) estadoGlobal.idioma = detectarIdiomaPadrao();
+        if (typeof estadoGlobal.ocultarValores !== 'boolean') estadoGlobal.ocultarValores = false;
+        if (typeof estadoGlobal.tourConcluido !== 'boolean') estadoGlobal.tourConcluido = true;
+        if (!estadoGlobal.usuarios.some(u => u.id === estadoGlobal.usuarioAtivoId)) {
+          estadoGlobal.usuarioAtivoId = estadoGlobal.usuarios[0].id;
+        }
+        obterWorkspaceUsuario(estadoGlobal.usuarioAtivoId);
+        ultimoSnapshotWorkspace = null;
+
+        salvarEstado();
+        aplicarTextosIdioma();
+        aplicarOcultarValores();
+        aplicarCorFundo(estadoGlobal.corFundoId);
+        atualizarVisibilidadeTelaInicial();
+        limpiarFormularioPerfil();
+        renderizarListaPerfiles();
+        atualizarCabeceraUsuario();
+        atualizarIndicadorBackup();
+        atualizarBotaoDeshacer();
+        sincronizarControlesContratante();
+        renderizarTudo();
+        alert('Datos restaurados correctamente.');
+      } catch (err) {
+        alert('No se pudo leer el archivo seleccionado.');
+      }
+    };
+    leitor.readAsText(arquivo);
+  }
+
+  function obterUsuarioAtivo() {
+    return estadoGlobal.usuarios.find(u => u.id === estadoGlobal.usuarioAtivoId) || estadoGlobal.usuarios[0];
+  }
+
+  function obterWorkspaceUsuario(usuarioId = obterUsuarioAtivo().id) {
+    if (!estadoGlobal.workspaces[usuarioId]) {
+      estadoGlobal.workspaces[usuarioId] = criarWorkspacePadrao();
+    }
+    return estadoGlobal.workspaces[usuarioId];
+  }
+
+  function obterContratanteAtivo() {
+    const ws = obterWorkspaceUsuario();
+    if (!ws.contratantes || ws.contratantes.length === 0) return null;
+    return ws.contratantes.find(c => c.id === ws.contratanteAtivoId) || ws.contratantes[0];
+  }
+
+  function obterDadosContratante(id) {
+    const ws = obterWorkspaceUsuario();
+    if (!ws.dadosPorContratante[id]) {
+      ws.dadosPorContratante[id] = { registros: {}, adelantosMes: {} };
+    }
+    return ws.dadosPorContratante[id];
+  }
+
+  function obterNombresOtrosContratantesEnDia(chaveData, contratanteActualId) {
+    const ws = obterWorkspaceUsuario();
+    if (!ws.contratantes || ws.contratantes.length === 0) return [];
+    const nombres = [];
+
+    ws.contratantes.forEach(c => {
+      if (c.id === contratanteActualId) return;
+      const dadosOutro = obterDadosContratante(c.id);
+      const regOutro = dadosOutro.registros && dadosOutro.registros[chaveData];
+      if (regOutro && regOutro.tipo === 'trabajo') {
+        nombres.push(c.nome);
+      }
+    });
+
+    return nombres;
+  }
+
+  function calcularMetricasContratanteMes(contratanteId, chaveMes = obterChaveMes()) {
+    const dados = obterDadosContratante(contratanteId);
+    const prefixo = `${chaveMes}-`;
+    let dias = 0;
+    let horas = 0;
+    let libres = 0;
+    let generado = 0;
+    let pagadoDias = 0;
+    let pendiente = 0;
+
+    Object.keys(dados.registros).forEach(chave => {
+      if (!chave.startsWith(prefixo)) return;
+      const reg = dados.registros[chave];
+      if (reg.tipo === 'libre') {
+        libres++;
+      } else if (reg.tipo === 'trabajo') {
+        const totalDia = +(Number(reg.total) || 0).toFixed(2);
+        const pagoDia = +(Number(reg.pago) || 0).toFixed(2);
+        const faltaDia = +(totalDia - pagoDia).toFixed(2);
+        dias++;
+        horas += Number(reg.horas) || 0;
+        generado += totalDia;
+        pagadoDias += pagoDia;
+        if (faltaDia > 0) pendiente += faltaDia;
+      }
+    });
+
+    const adelanto = +(dados.adelantosMes[chaveMes] || 0).toFixed(2);
+    const saldoCobrado = adelanto > 0 ? -adelanto : +pagadoDias.toFixed(2);
+
+    return {
+      dias,
+      horas,
+      libres,
+      generado: +generado.toFixed(2),
+      pagadoDias: +pagadoDias.toFixed(2),
+      adelanto,
+      saldoCobrado,
+      pendiente: +pendiente.toFixed(2)
+    };
+  }
+
+  function calcularTotaisTodosContratantesMes(chaveMes = obterChaveMes()) {
+    const ws = obterWorkspaceUsuario();
+    let totalGenerado = 0;
+    let totalPendiente = 0;
+
+    ws.contratantes.forEach(c => {
+      const m = calcularMetricasContratanteMes(c.id, chaveMes);
+      totalGenerado += m.generado;
+      totalPendiente += m.pendiente;
+    });
+
+    return {
+      totalGenerado: +totalGenerado.toFixed(2),
+      totalPendiente: +totalPendiente.toFixed(2)
+    };
+  }
+
+  function renderizarAvatarHTML(foto, tamanhoPx = 24) {
+    if (foto) {
+      return `<img src="${foto}" alt="Foto de perfil" style="width:${tamanhoPx}px;height:${tamanhoPx}px;border-radius:50%;object-fit:cover;flex-shrink:0;">`;
+    }
+    return `<span style="display:inline-flex;align-items:center;justify-content:center;width:${tamanhoPx}px;height:${tamanhoPx}px;border-radius:50%;background:#e2e8f0;color:#0f172a;font-size:${Math.max(12, Math.round(tamanhoPx * 0.6))}px;flex-shrink:0;">👤</span>`;
+  }
+
+  function atualizarPreviaFotoPerfil() {
+    const previa = document.getElementById('previaFotoPerfil');
+    if (previa) {
+      previa.innerHTML = renderizarAvatarHTML(fotoRascunhoPerfil, 48);
+    }
+  }
+
+  function processarArquivoFotoPerfil(event) {
+    const arquivo = event.target.files && event.target.files[0];
+    if (!arquivo) return;
+    comprimirImagemBase64(arquivo, (dataUrl) => {
+      fotoRascunhoPerfil = dataUrl;
+      atualizarPreviaFotoPerfil();
+    });
+  }
+
+  function removerFotoPerfilRascunho() {
+    fotoRascunhoPerfil = '';
+    const inputFoto = document.getElementById('inputFotoUsuario');
+    if (inputFoto) inputFoto.value = '';
+    atualizarPreviaFotoPerfil();
+  }
+
+  function atualizarCabeceraUsuario() {
+    const u = obterUsuarioAtivo();
+    const rolTexto = u.rol ? ` (${u.rol})` : '';
+    const avatarEl = document.getElementById('avatarUsuarioActivo');
+    if (avatarEl) {
+      avatarEl.innerHTML = renderizarAvatarHTML(u.foto, 24);
+    }
+    document.getElementById('nombreUsuarioActivo').textContent = `${u.nome || 'Usuario'}${rolTexto}`;
+
+    const totais = calcularTotaisTodosContratantesMes(obterChaveMes());
+    const badgeEl = document.getElementById('totaisTodosContratantes');
+    if (badgeEl) {
+      badgeEl.innerHTML = `
+        <span>${tx('todos')}</span>
+        <span class="pend-val money-blur">${tx('pendiente')} ${formatarMoeda(totais.totalPendiente)}</span>
+        <span>·</span>
+        <span class="gen-val money-blur">${tx('generado')} ${formatarMoeda(totais.totalGenerado)}</span>
+      `;
+    }
+
+    const resumoModal = document.getElementById('resumoTotaisModalPerfil');
+    if (resumoModal) {
+      resumoModal.textContent = `Total de todos los contratantes (${u.nome || 'Usuario'}): Pendiente ${formatarMoeda(totais.totalPendiente)} · Generado ${formatarMoeda(totais.totalGenerado)}`;
+    }
+  }
+
+  function abrirModalPerfiles() {
+    editandoPerfilId = null;
+    limpiarFormularioPerfil();
+    atualizarCabeceraUsuario();
+    atualizarIndicadorBackup();
+    renderizarListaPerfiles();
+    document.getElementById('modalPerfiles').classList.add('open');
+  }
+
+  function fecharModalPerfiles() {
+    editandoPerfilId = null;
+    document.getElementById('modalPerfiles').classList.remove('open');
+  }
+
+  function limpiarFormularioPerfil() {
+    editandoPerfilId = null;
+    fotoRascunhoPerfil = '';
+    document.getElementById('tituloFormularioPerfil').textContent = 'Crear nuevo usuario';
+    document.getElementById('inputNombreUsuario').value = '';
+    document.getElementById('inputRolUsuario').value = '';
+    document.getElementById('inputPinUsuario').value = '';
+    const inputFoto = document.getElementById('inputFotoUsuario');
+    if (inputFoto) inputFoto.value = '';
+    atualizarPreviaFotoPerfil();
+  }
+
+  function prepararEdicionPerfil(usuarioId) {
+    const u = estadoGlobal.usuarios.find(item => item.id === usuarioId);
+    if (!u) return;
+    editandoPerfilId = u.id;
+    fotoRascunhoPerfil = u.foto || '';
+    document.getElementById('tituloFormularioPerfil').textContent = `Editar usuario: ${u.nome || 'Usuario'}`;
+    document.getElementById('inputNombreUsuario').value = u.nome || '';
+    document.getElementById('inputRolUsuario').value = u.rol || '';
+    document.getElementById('inputPinUsuario').value = u.pin || '';
+    const inputFoto = document.getElementById('inputFotoUsuario');
+    if (inputFoto) inputFoto.value = '';
+    atualizarPreviaFotoPerfil();
+  }
+
+  function renderizarListaPerfiles() {
+    const cont = document.getElementById('listaPerfiles');
+    cont.innerHTML = '';
+    const podeExcluir = estadoGlobal.usuarios.length > 1;
+
+    estadoGlobal.usuarios.forEach(u => {
+      const esActivo = u.id === estadoGlobal.usuarioAtivoId;
+      const div = document.createElement('div');
+      div.className = `profile-item ${esActivo ? 'active' : ''}`;
+
+      const infoPin = u.pin ? '🔒 Con PIN' : '🔓 Sin PIN';
+      const infoRol = u.rol ? ` · ${u.rol}` : '';
+      const btnEliminar = podeExcluir
+        ? `<button type="button" class="btn-mini danger" onclick="excluirPerfil('${u.id}')" title="Eliminar perfil">🗑️</button>`
+        : '';
+
+      div.innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px;">
+          ${renderizarAvatarHTML(u.foto, 36)}
+          <div class="profile-meta">
+            <strong>${u.nome || 'Sin nombre'}${esActivo ? ' (Activo)' : ''}</strong>
+            <small>${infoPin}${infoRol}</small>
+          </div>
+        </div>
+        <div class="profile-item-actions">
+          <button type="button" class="btn-mini" onclick="prepararEdicionPerfil('${u.id}')">✏️</button>
+          ${!esActivo ? `<button type="button" class="btn-mini primary" onclick="cambiarUsuario('${u.id}')">Entrar</button>` : ''}
+          ${btnEliminar}
+        </div>
+      `;
+      cont.appendChild(div);
+    });
+  }
+
+  function excluirPerfil(usuarioId) {
+    if (estadoGlobal.usuarios.length <= 1) {
+      alert('Debe quedar al menos un perfil activo.');
+      return;
+    }
+
+    const alvo = estadoGlobal.usuarios.find(u => u.id === usuarioId);
+    if (!alvo) return;
+
+    if (alvo.pin) {
+      const pinIngresado = prompt(`Introduce el PIN de 4 dígitos para eliminar a ${alvo.nome}:`);
+      if (pinIngresado === null) return;
+      if (pinIngresado.trim() !== alvo.pin) {
+        alert('PIN incorrecto.');
+        return;
+      }
+    }
+
+    const confirmar = confirm(`¿Seguro que quieres eliminar el perfil "${alvo.nome}" y todos sus datos? Esta acción no se puede deshacer.`);
+    if (!confirmar) return;
+
+    estadoGlobal.usuarios = estadoGlobal.usuarios.filter(u => u.id !== usuarioId);
+    delete estadoGlobal.workspaces[usuarioId];
+
+    if (editandoPerfilId === usuarioId) {
+      limpiarFormularioPerfil();
+    }
+
+    if (estadoGlobal.usuarioAtivoId === usuarioId) {
+      estadoGlobal.usuarioAtivoId = estadoGlobal.usuarios[0].id;
+      obterWorkspaceUsuario(estadoGlobal.usuarioAtivoId);
+    }
+
+    ultimoSnapshotWorkspace = null;
+    salvarEstado();
+    renderizarListaPerfiles();
+    atualizarCabeceraUsuario();
+    atualizarBotaoDeshacer();
+    sincronizarControlesContratante();
+    renderizarTudo();
+  }
+
+  function cambiarUsuario(usuarioId) {
+    const destino = estadoGlobal.usuarios.find(u => u.id === usuarioId);
+    if (!destino || destino.id === estadoGlobal.usuarioAtivoId) return;
+
+    if (destino.pin) {
+      const pinIngresado = prompt(`Introduce el PIN de 4 dígitos para ${destino.nome}:`);
+      if (pinIngresado === null) return;
+      if (pinIngresado.trim() !== destino.pin) {
+        alert('PIN incorrecto.');
+        return;
+      }
+    }
+
+    estadoGlobal.usuarioAtivoId = destino.id;
+    obterWorkspaceUsuario(destino.id);
+    ultimoSnapshotWorkspace = null;
+    salvarEstado();
+    fecharModalPerfiles();
+    atualizarVisibilidadeTelaInicial();
+    atualizarCabeceraUsuario();
+    atualizarBotaoDeshacer();
+    sincronizarControlesContratante();
+    renderizarTudo();
+  }
+
+  function guardarPerfilUsuario() {
+    const nome = document.getElementById('inputNombreUsuario').value.trim();
+    const rol = document.getElementById('inputRolUsuario').value.trim();
+    const pin = document.getElementById('inputPinUsuario').value.trim();
+
+    if (!nome) {
+      alert('Escribe un nombre para el perfil/usuario.');
+      return;
+    }
+
+    if (pin && !/^\d{4}$/.test(pin)) {
+      alert('Si indicas un PIN, debe tener exactamente 4 números.');
+      return;
+    }
+
+    if (editandoPerfilId) {
+      const u = estadoGlobal.usuarios.find(item => item.id === editandoPerfilId);
+      if (u) {
+        u.nome = nome;
+        u.rol = rol;
+        u.pin = pin;
+        u.foto = fotoRascunhoPerfil;
+      }
+    } else {
+      const baseSlug = nome
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_|_$/g, '') || 'usuario';
+
+      let id = `user_${baseSlug}`;
+      let idx = 2;
+      while (estadoGlobal.usuarios.some(item => item.id === id)) {
+        id = `user_${baseSlug}_${idx++}`;
+      }
+
+      estadoGlobal.usuarios.push({ id, nome, rol, pin, foto: fotoRascunhoPerfil });
+      estadoGlobal.workspaces[id] = criarWorkspacePadrao();
+      estadoGlobal.usuarioAtivoId = id;
+      ultimoSnapshotWorkspace = null;
+    }
+
+    estadoGlobal.perfilConfigurado = true;
+    salvarEstado();
+    atualizarVisibilidadeTelaInicial();
+    limpiarFormularioPerfil();
+    renderizarListaPerfiles();
+    atualizarCabeceraUsuario();
+    atualizarBotaoDeshacer();
+    sincronizarControlesContratante();
+    renderizarTudo();
+  }
+
+  function obterChaveMes(dateObj = dataAtual) {
+    const ano = dateObj.getFullYear();
+    const mes = String(dateObj.getMonth() + 1).padStart(2, '0');
+    return `${ano}-${mes}`;
+  }
+
+  function calcularPendienteContratanteMes(contratanteId, chaveMes = obterChaveMes()) {
+    return calcularMetricasContratanteMes(contratanteId, chaveMes).pendiente;
+  }
+
+  function formatarChaveData(dateObj) {
+    const ano = dateObj.getFullYear();
+    const mes = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const dia = String(dateObj.getDate()).padStart(2, '0');
+    return `${ano}-${mes}-${dia}`;
+  }
+
+  function formatarMoeda(valor) {
+    return Number(valor).toLocaleString(tx('locale'), {
+      style: 'currency',
+      currency: 'EUR',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function formatarHoras(horas) {
+    const num = Number(horas) || 0;
+    return `${num.toLocaleString(tx('locale'), { maximumFractionDigits: 2 })} h`;
+  }
+
+  function calcularTotalDia(contratante, horas, tarifaUnitaria) {
+    if (contratante.modo === 'hora') {
+      const h = Math.max(0, Number(horas) || 0);
+      const t = Math.max(0, Number(tarifaUnitaria) || 0);
+      return +(h * t).toFixed(2);
+    }
+    return Math.max(0, +(Number(tarifaUnitaria) || 0).toFixed(2));
+  }
+
+  function selecionarContratante(id) {
+    const ws = obterWorkspaceUsuario();
+    ws.contratanteAtivoId = id;
+    salvarEstado();
+    sincronizarControlesContratante();
+    renderizarTudo();
+  }
+
+  function sincronizarControlesContratante() {
+    const c = obterContratanteAtivo();
+    const controles = document.getElementById('controlesTarifaCobro');
+    const subtitulo = document.getElementById('subtituloContratante');
+
+    if (!c) {
+      subtitulo.textContent = 'Sin contratantes registrados';
+      if (controles) controles.style.display = 'none';
+      document.getElementById('cardHoras').style.display = 'none';
+      return;
+    }
+
+    if (controles) controles.style.display = 'flex';
+    const esHora = c.modo === 'hora';
+    subtitulo.textContent = `Contratante: ${c.nome} · Cobro ${esHora ? 'por hora' : 'por día'}`;
+
+    document.getElementById('boxTarifaDiaria').style.display = esHora ? 'none' : 'flex';
+    document.getElementById('boxTarifaHora').style.display = esHora ? 'flex' : 'none';
+    document.getElementById('cardHoras').style.display = esHora ? 'block' : 'none';
+
+    if (esHora) {
+      inputValorHoraPadrao.value = c.tarifa ?? 0;
+      inputHorasDefecto.value = c.horasDefecto ?? 0;
+    } else {
+      inputValorPadrao.value = c.tarifa ?? 0;
+    }
+  }
+
+  function aplicarTarifaAtualAosDiasPendientes() {
+    const c = obterContratanteAtivo();
+    if (!c) return;
+    const dados = obterDadosContratante(c.id);
+    const prefixo = `${obterChaveMes()}-`;
+
+    Object.keys(dados.registros).forEach(chave => {
+      if (chave.startsWith(prefixo) && dados.registros[chave].tipo === 'trabajo') {
+        const dia = dados.registros[chave];
+        if (dia.pago < dia.total || dia.total === 0) {
+          dia.tarifaUnitaria = c.tarifa;
+          if (c.modo === 'hora') {
+            dia.total = Math.max(calcularTotalDia(c, dia.horas, c.tarifa), dia.pago);
+          } else {
+            dia.total = Math.max(c.tarifa, dia.pago);
+          }
+        }
+      }
+    });
+  }
+
+  function aoAlterarConfiguracionTarifa() {
+    const c = obterContratanteAtivo();
+    if (!c) return;
+    if (c.modo === 'hora') {
+      const valHora = parseFloat(inputValorHoraPadrao.value);
+      const valHoras = parseFloat(inputHorasDefecto.value);
+      c.tarifa = isNaN(valHora) || valHora < 0 ? 0 : +valHora.toFixed(2);
+      c.horasDefecto = isNaN(valHoras) || valHoras < 0 ? 0 : +valHoras;
+      inputValorHoraPadrao.value = c.tarifa;
+      inputHorasDefecto.value = c.horasDefecto;
+    } else {
+      const valDiaria = parseFloat(inputValorPadrao.value);
+      c.tarifa = isNaN(valDiaria) || valDiaria < 0 ? 0 : +valDiaria.toFixed(2);
+      inputValorPadrao.value = c.tarifa;
+    }
+
+    aplicarTarifaAtualAosDiasPendientes();
+    consumirAdelantoComDias(c.id, obterChaveMes());
+    salvarEstado();
+    renderizarTudo();
+  }
+
+  inputValorPadrao.addEventListener('change', aoAlterarConfiguracionTarifa);
+  inputValorPadrao.addEventListener('input', aoAlterarConfiguracionTarifa);
+  inputValorHoraPadrao.addEventListener('change', aoAlterarConfiguracionTarifa);
+  inputValorHoraPadrao.addEventListener('input', aoAlterarConfiguracionTarifa);
+  inputHorasDefecto.addEventListener('change', aoAlterarConfiguracionTarifa);
+
+  document.getElementById('valorRecebidoInput').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') abaterPagamento();
+  });
+
+  function abrirModalContratante() {
+    document.getElementById('inputNombreContratante').value = '';
+    document.getElementById('selectModoCobro').value = 'dia';
+    document.getElementById('inputTarifaModal').value = '0';
+    document.getElementById('inputHorasModal').value = '0';
+    alternarCamposModal();
+    document.getElementById('modalNuevoContratante').classList.add('open');
+    document.getElementById('inputNombreContratante').focus();
+  }
+
+  function fecharModalContratante() {
+    document.getElementById('modalNuevoContratante').classList.remove('open');
+  }
+
+  function alternarCamposModal() {
+    const modo = document.getElementById('selectModoCobro').value;
+    document.getElementById('campoTarifaModal').querySelector('label').textContent =
+      modo === 'hora' ? 'Precio por hora por defecto (€)' : 'Tarifa diaria por defecto (€)';
+    document.getElementById('campoHorasModal').style.display = modo === 'hora' ? 'flex' : 'none';
+  }
+
+  function crearContratante() {
+    const ws = obterWorkspaceUsuario();
+    const nombreInput = document.getElementById('inputNombreContratante').value.trim();
+    if (!nombreInput) {
+      alert('Escribe el nombre del contratante.');
+      return;
+    }
+
+    registrarDeshacer();
+
+    const modo = document.getElementById('selectModoCobro').value;
+    const tarifaRaw = parseFloat(document.getElementById('inputTarifaModal').value);
+    const horasRaw = parseFloat(document.getElementById('inputHorasModal').value);
+
+    const baseSlug = nombreInput
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_|_$/g, '') || 'contratante';
+
+    let id = baseSlug;
+    let contador = 2;
+    while (ws.contratantes.some(c => c.id === id)) {
+      id = `${baseSlug}_${contador++}`;
+    }
+
+    const nuevo = {
+      id,
+      nome: nombreInput,
+      modo,
+      tarifa: isNaN(tarifaRaw) || tarifaRaw < 0 ? 0 : +tarifaRaw.toFixed(2),
+      horasDefecto: isNaN(horasRaw) || horasRaw < 0 ? 0 : +horasRaw
+    };
+
+    ws.contratantes.push(nuevo);
+    ws.dadosPorContratante[id] = { registros: {}, adelantosMes: {} };
+    ws.contratanteAtivoId = id;
+
+    salvarEstado();
+    fecharModalContratante();
+    sincronizarControlesContratante();
+    renderizarTudo();
+  }
+
+  function renderizarBarraContratantes() {
+    const ws = obterWorkspaceUsuario();
+    const nav = document.getElementById('barraContratantes');
+    nav.innerHTML = '';
+    const chaveMes = obterChaveMes();
+    const podeExcluir = ws.contratantes.length > 0;
+
+    if (ws.contratantes.length === 0) {
+      const msg = document.createElement('span');
+      msg.style.color = 'var(--muted)';
+      msg.style.fontSize = '0.88rem';
+      msg.style.fontWeight = '600';
+      msg.textContent = 'Ningún contratante creado aún. Pulsa "+ Nuevo contratante" para comenzar.';
+      nav.appendChild(msg);
+    }
+
+    ws.contratantes.forEach(c => {
+      const pendiente = calcularPendienteContratanteMes(c.id, chaveMes);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `tab-btn ${c.id === ws.contratanteAtivoId ? 'active' : ''}`;
+      btn.onclick = () => selecionarContratante(c.id);
+
+      const badgeTexto = c.modo === 'hora' ? 'Por hora' : 'Por día';
+      const claseCobrar = pendiente === 0 ? 'tab-cobrar cero' : 'tab-cobrar';
+      const btnEliminar = podeExcluir
+        ? `<button type="button" class="tab-delete" onclick="excluirContratante(event, '${c.id}')" title="Eliminar contratante">×</button>`
+        : '';
+
+      btn.innerHTML = `
+        <span>${c.nome}</span>
+        <span class="${claseCobrar} money-blur">${formatarMoeda(pendiente)}</span>
+        <span class="tab-badge">${badgeTexto}</span>
+        ${btnEliminar}
+      `;
+      nav.appendChild(btn);
+    });
+
+    const btnAdd = document.createElement('button');
+    btnAdd.type = 'button';
+    btnAdd.className = 'btn-add-client';
+    btnAdd.textContent = '+ Nuevo contratante';
+    btnAdd.onclick = abrirModalContratante;
+    nav.appendChild(btnAdd);
+  }
+
+  function renderizarResumenContratantes() {
+    const ws = obterWorkspaceUsuario();
+    const grid = document.getElementById('gridResumenContratantes');
+    if (!grid) return;
+    grid.innerHTML = '';
+    const chaveMes = obterChaveMes();
+
+    if (ws.contratantes.length === 0) {
+      const vazio = document.createElement('div');
+      vazio.className = 'client-summary-item';
+      vazio.innerHTML = `<span style="color:var(--muted);font-size:0.82rem;">Sin contratantes en este mes.</span>`;
+      grid.appendChild(vazio);
+      return;
+    }
+
+    ws.contratantes.forEach(c => {
+      const m = calcularMetricasContratanteMes(c.id, chaveMes);
+      const card = document.createElement('div');
+      card.className = 'client-summary-item';
+
+      const detalleTiempo = c.modo === 'hora'
+        ? `${m.dias} ${m.dias === 1 ? 'día' : 'días'} · ${formatarHoras(m.horas)}`
+        : `${m.dias} ${m.dias === 1 ? 'día' : 'días'}`;
+
+      card.innerHTML = `
+        <div class="client-summary-top">
+          <span>${c.nome}</span>
+          <span class="money-blur" style="color: ${m.pendiente > 0 ? 'var(--pendente-text)' : 'var(--pago-text)'};">Pendiente ${formatarMoeda(m.pendiente)}</span>
+        </div>
+        <div class="client-summary-meta">
+          <span>${detalleTiempo}</span>
+          <span class="money-blur">Gen: ${formatarMoeda(m.generado)}</span>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  function excluirContratante(event, contratanteId) {
+    event.stopPropagation();
+    const ws = obterWorkspaceUsuario();
+
+    const alvo = ws.contratantes.find(c => c.id === contratanteId);
+    if (!alvo) return;
+
+    const confirmar = confirm(`¿Seguro que quieres eliminar el contratante "${alvo.nome}" y todos sus registros? Esta acción no se puede deshacer.`);
+    if (!confirmar) return;
+
+    registrarDeshacer();
+
+    ws.contratantes = ws.contratantes.filter(c => c.id !== contratanteId);
+    if (ws.dadosPorContratante && ws.dadosPorContratante[contratanteId]) {
+      delete ws.dadosPorContratante[contratanteId];
+    }
+
+    if (ws.contratanteAtivoId === contratanteId) {
+      ws.contratanteAtivoId = ws.contratantes.length > 0 ? ws.contratantes[0].id : null;
+    }
+
+    salvarEstado();
+    sincronizarControlesContratante();
+    renderizarTudo();
+  }
+
+  function consumirAdelantoComDias(contratanteId, chaveMes) {
+    const dados = obterDadosContratante(contratanteId);
+    let credito = +(dados.adelantosMes[chaveMes] || 0).toFixed(2);
+    if (credito <= 0) return;
+
+    const prefixo = `${chaveMes}-`;
+    const chavesDoMes = Object.keys(dados.registros)
+      .filter(k => k.startsWith(prefixo) && dados.registros[k].tipo === 'trabajo')
+      .sort();
+
+    for (const chave of chavesDoMes) {
+      if (credito <= 0.001) break;
+      const dia = dados.registros[chave];
+      const falta = +(dia.total - dia.pago).toFixed(2);
+      if (falta > 0) {
+        if (credito >= falta) {
+          dia.pago = dia.total;
+          credito = +(credito - falta).toFixed(2);
+        } else {
+          dia.pago = +(dia.pago + credito).toFixed(2);
+          credito = 0;
+        }
+      }
+    }
+
+    dados.adelantosMes[chaveMes] = credito;
+  }
+
+  function mudarMes(direcao) {
+    dataAtual.setMonth(dataAtual.getMonth() + direcao);
+    renderizarTudo();
+  }
+
+  function abrirModalDiasMes() {
+    const c = obterContratanteAtivo();
+    if (!c) {
+      alert('Primero crea un contratante pulsando "+ Nuevo contratante".');
+      return;
+    }
+
+    const dados = obterDadosContratante(c.id);
+    const ano = dataAtual.getFullYear();
+    const mes = dataAtual.getMonth();
+    const totalDiasMes = new Date(ano, mes + 1, 0).getDate();
+    const nomeMes = dataAtual.toLocaleDateString(tx('locale'), { month: 'long', year: 'numeric' });
+
+    document.getElementById('tituloModalDiasMes').textContent = `Días de ${nomeMes} · ${c.nome}`;
+    const lista = document.getElementById('listaDiasMesEditar');
+    lista.innerHTML = '';
+
+    for (let dia = 1; dia <= totalDiasMes; dia++) {
+      const mesFormatado = String(mes + 1).padStart(2, '0');
+      const diaFormatado = String(dia).padStart(2, '0');
+      const chave = `${ano}-${mesFormatado}-${diaFormatado}`;
+      const dataObj = new Date(ano, mes, dia);
+      const nomeDiaSemana = dataObj.toLocaleDateString(tx('locale'), { weekday: 'short' });
+      const reg = dados.registros[chave];
+
+      let estadoTexto = 'Sin marcar';
+      let detalleTexto = 'Sin registro';
+
+      if (reg && reg.tipo === 'libre') {
+        estadoTexto = `Libre (${reg.motivo || 'Descanso'})`;
+        detalleTexto = '0,00 €';
+      } else if (reg && reg.tipo === 'trabajo') {
+        const falta = Math.max(0, +(reg.total - reg.pago).toFixed(2));
+        estadoTexto = falta <= 0 ? 'Trabajado · Pagado' : `Trabajado · Falta ${formatarMoeda(falta)}`;
+        detalleTexto = c.modo === 'hora'
+          ? `${formatarMoeda(reg.total)} · ${formatarHoras(reg.horas)}`
+          : formatarMoeda(reg.total);
+      } else {
+        const otros = obterNombresOtrosContratantesEnDia(chave, c.id);
+        if (otros.length > 0) {
+          detalleTexto = `Otro: ${otros.join(', ')}`;
+        }
+      }
+
+      const row = document.createElement('div');
+      row.className = 'month-day-row';
+      row.innerHTML = `
+        <div class="month-day-info">
+          <strong>${diaFormatado}/${mesFormatado} (${nomeDiaSemana}) · ${estadoTexto}</strong>
+          <small class="money-blur">${detalleTexto}</small>
+        </div>
+        <button type="button" class="btn-mini" onclick="editarValorDia(event, '${chave}')">✏️ Editar</button>
+      `;
+      lista.appendChild(row);
+    }
+
+    document.getElementById('modalEditarDiasMes').classList.add('open');
+  }
+
+  function fecharModalDiasMes() {
+    document.getElementById('modalEditarDiasMes').classList.remove('open');
+  }
+
+  function alternarCamposTipoModalEditar() {
+    const tipo = document.getElementById('selectTipoDiaEditar').value;
+    const camposLibre = document.getElementById('camposLibreEditarDia');
+    const camposTrabajo = document.getElementById('camposTrabajoEditarDia');
+    if (tipo === 'libre') {
+      camposLibre.style.display = 'block';
+      camposTrabajo.style.display = 'none';
+      alternarMotivoLibrePersonalizadoModal();
+    } else if (tipo === 'trabajo') {
+      camposLibre.style.display = 'none';
+      camposTrabajo.style.display = 'block';
+    } else {
+      camposLibre.style.display = 'none';
+      camposTrabajo.style.display = 'none';
+    }
+  }
+
+  function alternarMotivoLibrePersonalizadoModal() {
+    const sel = document.getElementById('selectMotivoLibreModal');
+    const campoTexto = document.getElementById('campoMotivoLibreTextoModal');
+    campoTexto.style.display = sel.value === 'Escribir motivo...' ? 'flex' : 'none';
+  }
+
+  function editarValorDia(event, chaveData) {
+    event.stopPropagation();
+    const c = obterContratanteAtivo();
+    if (!c) {
+      alert('Primero crea un contratante pulsando "+ Nuevo contratante".');
+      return;
+    }
+    const dados = obterDadosContratante(c.id);
+    const regAtual = dados.registros[chaveData];
+
+    chaveDiaEditando = chaveData;
+    const esHora = c.modo === 'hora';
+    document.getElementById('tituloModalEditarDia').textContent = `Editar día (${chaveData}) · ${c.nome}`;
+
+    const selTipo = document.getElementById('selectTipoDiaEditar');
+    if (!regAtual) {
+      selTipo.value = 'trabajo';
+    } else if (regAtual.tipo === 'libre') {
+      selTipo.value = 'libre';
+    } else {
+      selTipo.value = 'trabajo';
+    }
+
+    const motivoAtual = (regAtual && regAtual.tipo === 'libre' && typeof regAtual.motivo === 'string' && regAtual.motivo.trim())
+      ? regAtual.motivo.trim()
+      : 'Descanso';
+    const selMotivo = document.getElementById('selectMotivoLibreModal');
+    const inputMotivoTexto = document.getElementById('inputMotivoLibreTextoModal');
+
+    if (MOTIVOS_PREDEFINIDOS.includes(motivoAtual)) {
+      selMotivo.value = motivoAtual;
+      inputMotivoTexto.value = '';
+    } else {
+      selMotivo.value = 'Escribir motivo...';
+      inputMotivoTexto.value = motivoAtual;
+    }
+
+    const baseTrabajo = (regAtual && regAtual.tipo === 'trabajo')
+      ? regAtual
+      : {
+          horas: esHora ? (c.horasDefecto ?? 0) : 0,
+          tarifaUnitaria: c.tarifa,
+          total: calcularTotalDia(c, esHora ? (c.horasDefecto ?? 0) : 0, c.tarifa),
+          pago: 0
+        };
+
+    document.getElementById('campoHorasEditarDia').style.display = esHora ? 'flex' : 'none';
+    document.getElementById('labelTarifaEditarDia').textContent = esHora
+      ? 'Precio por hora (€)'
+      : 'Importe total de la jornada (€)';
+
+    if (esHora) {
+      document.getElementById('inputHorasEditarDia').value = baseTrabajo.horas ?? c.horasDefecto ?? 0;
+      document.getElementById('inputTarifaEditarDia').value = baseTrabajo.tarifaUnitaria ?? c.tarifa;
+    } else {
+      document.getElementById('inputTarifaEditarDia').value = baseTrabajo.total;
+    }
+
+    document.getElementById('inputTotalEditarDia').value = baseTrabajo.total;
+    document.getElementById('selectEstadoPagoEditarDia').value =
+      baseTrabajo.pago >= baseTrabajo.total && baseTrabajo.total > 0 ? 'pagado' : 'pendiente';
+
+    alternarCamposTipoModalEditar();
+    document.getElementById('modalEditarDia').classList.add('open');
+  }
+
+  function recalcularTotalModalEditarDia() {
+    const c = obterContratanteAtivo();
+    if (!c || c.modo !== 'hora') return;
+    const horas = Math.max(0, parseFloat(document.getElementById('inputHorasEditarDia').value) || 0);
+    const precio = Math.max(0, parseFloat(document.getElementById('inputTarifaEditarDia').value) || 0);
+    document.getElementById('inputTotalEditarDia').value = +(horas * precio).toFixed(2);
+  }
+
+  function fecharModalEditarDia() {
+    chaveDiaEditando = null;
+    document.getElementById('modalEditarDia').classList.remove('open');
+  }
+
+  function refrescarListaDiasMesSeAbierta() {
+    const modalMes = document.getElementById('modalEditarDiasMes');
+    if (modalMes && modalMes.classList.contains('open')) {
+      abrirModalDiasMes();
+    }
+  }
+
+  function guardarEdicionDiaModal() {
+    if (!chaveDiaEditando) return;
+    const c = obterContratanteAtivo();
+    if (!c) return;
+    const dados = obterDadosContratante(c.id);
+
+    registrarDeshacer();
+
+    const tipoDia = document.getElementById('selectTipoDiaEditar').value;
+    if (tipoDia === 'vacio') {
+      delete dados.registros[chaveDiaEditando];
+      salvarEstado();
+      fecharModalEditarDia();
+      renderizarTudo();
+      refrescarListaDiasMesSeAbierta();
+      return;
+    }
+
+    if (tipoDia === 'libre') {
+      const selMotivo = document.getElementById('selectMotivoLibreModal').value;
+      const motivoFinal = selMotivo === 'Escribir motivo...'
+        ? (document.getElementById('inputMotivoLibreTextoModal').value.trim() || 'Descanso')
+        : selMotivo;
+
+      dados.registros[chaveDiaEditando] = {
+        tipo: 'libre',
+        motivo: motivoFinal,
+        horas: 0,
+        tarifaUnitaria: 0,
+        total: 0,
+        pago: 0
+      };
+      salvarEstado();
+      fecharModalEditarDia();
+      renderizarTudo();
+      refrescarListaDiasMesSeAbierta();
+      return;
+    }
+
+    const esHora = c.modo === 'hora';
+    let novoTotal = Math.max(0, +(parseFloat(document.getElementById('inputTotalEditarDia').value) || 0).toFixed(2));
+    let horasVal = 0;
+    let precioVal = c.tarifa;
+
+    if (esHora) {
+      horasVal = Math.max(0, parseFloat(document.getElementById('inputHorasEditarDia').value) || 0);
+      precioVal = Math.max(0, +(parseFloat(document.getElementById('inputTarifaEditarDia').value) || 0).toFixed(2));
+      if (isNaN(parseFloat(document.getElementById('inputTotalEditarDia').value))) {
+        novoTotal = +(horasVal * precioVal).toFixed(2);
+      }
+    } else {
+      const tarifaInput = parseFloat(document.getElementById('inputTarifaEditarDia').value);
+      precioVal = isNaN(tarifaInput) ? novoTotal : Math.max(0, +tarifaInput.toFixed(2));
+    }
+
+    const estadoPago = document.getElementById('selectEstadoPagoEditarDia').value;
+    let pagoVal = estadoPago === 'pagado' ? novoTotal : 0;
+
+    if (pagoVal > novoTotal) {
+      const sobra = +(pagoVal - novoTotal).toFixed(2);
+      pagoVal = novoTotal;
+      const chaveMes = chaveDiaEditando.slice(0, 7);
+      dados.adelantosMes[chaveMes] = +((dados.adelantosMes[chaveMes] || 0) + sobra).toFixed(2);
+    }
+
+    dados.registros[chaveDiaEditando] = {
+      tipo: 'trabajo',
+      horas: horasVal,
+      tarifaUnitaria: precioVal,
+      total: novoTotal,
+      pago: pagoVal
+    };
+
+    consumirAdelantoComDias(c.id, chaveDiaEditando.slice(0, 7));
+    salvarEstado();
+    fecharModalEditarDia();
+    renderizarTudo();
+    refrescarListaDiasMesSeAbierta();
+  }
+
+  function abrirModalResumenCobro() {
+    document.getElementById('selectAlcanceResumen').value = 'activo';
+    actualizarTextoResumenCobro();
+    document.getElementById('modalResumenCobro').classList.add('open');
+  }
+
+  function fecharModalResumenCobro() {
+    document.getElementById('modalResumenCobro').classList.remove('open');
+  }
+
+  function actualizarTextoResumenCobro() {
+    const alcance = document.getElementById('selectAlcanceResumen').value;
+    const chaveMes = obterChaveMes();
+    const tituloMes = dataAtual.toLocaleDateString(tx('locale'), { month: 'long', year: 'numeric' });
+    const ws = obterWorkspaceUsuario();
+
+    if (alcance === 'activo') {
+      const c = obterContratanteAtivo();
+      if (!c) {
+        document.getElementById('textareaResumenCobro').value = `Resumen ${tituloMes} — Sin contratantes registrados.`;
+        return;
+      }
+      const m = calcularMetricasContratanteMes(c.id, chaveMes);
+      const tiempo = c.modo === 'hora' ? `${m.dias} días (${formatarHoras(m.horas)})` : `${m.dias} días`;
+      document.getElementById('textareaResumenCobro').value =
+        `Resumen ${tituloMes} — ${c.nome}\n` +
+        `• Trabajado: ${tiempo}\n` +
+        `• Generado: ${formatarMoeda(m.generado)}\n` +
+        `• Cobrado: ${formatarMoeda(m.saldoCobrado)}\n` +
+        `• Pendiente: ${formatarMoeda(m.pendiente)}`;
+      return;
+    }
+
+    const lineas = [`Resumen ${tituloMes} — Todos los contratantes`];
+    let totalGen = 0;
+    let totalPend = 0;
+
+    ws.contratantes.forEach(c => {
+      const m = calcularMetricasContratanteMes(c.id, chaveMes);
+      totalGen += m.generado;
+      totalPend += m.pendiente;
+      const tiempo = c.modo === 'hora' ? `${m.dias}d / ${formatarHoras(m.horas)}` : `${m.dias}d`;
+      lineas.push(`• ${c.nome} (${tiempo}): Gen ${formatarMoeda(m.generado)} | Pend ${formatarMoeda(m.pendiente)}`);
+    });
+
+    lineas.push(`Total mes: Generado ${formatarMoeda(totalGen)} · Pendiente ${formatarMoeda(totalPend)}`);
+    document.getElementById('textareaResumenCobro').value = lineas.join('\n');
+  }
+
+  function copiarTextoResumenCobro() {
+    const ta = document.getElementById('textareaResumenCobro');
+    ta.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).catch(() => document.execCommand('copy'));
+    } else {
+      document.execCommand('copy');
+    }
+    alert('Resumen copiado al portapapeles.');
+  }
+
+  function abaterPagamento() {
+    const c = obterContratanteAtivo();
+    if (!c) return;
+    const dados = obterDadosContratante(c.id);
+    const input = document.getElementById('valorRecebidoInput');
+    let montante = parseFloat(input.value);
+
+    if (isNaN(montante) || montante <= 0) {
+      alert("Introduce un importe válido mayor que cero.");
+      return;
+    }
+
+    registrarDeshacer();
+
+    montante = +montante.toFixed(2);
+    const chaveMes = obterChaveMes();
+    const prefixo = `${chaveMes}-`;
+
+    const chavesDoMes = Object.keys(dados.registros)
+      .filter(chave => chave.startsWith(prefixo) && dados.registros[chave].tipo === 'trabajo')
+      .sort();
+
+    for (const chave of chavesDoMes) {
+      if (montante <= 0.001) break;
+      const dia = dados.registros[chave];
+      const faltaNesteDia = +(dia.total - dia.pago).toFixed(2);
+
+      if (faltaNesteDia > 0) {
+        if (montante >= faltaNesteDia) {
+          dia.pago = dia.total;
+          montante = +(montante - faltaNesteDia).toFixed(2);
+        } else {
+          dia.pago = +(dia.pago + montante).toFixed(2);
+          montante = 0;
+        }
+      }
+    }
+
+    if (montante > 0) {
+      dados.adelantosMes[chaveMes] = +((dados.adelantosMes[chaveMes] || 0) + montante).toFixed(2);
+    }
+
+    input.value = '';
+    salvarEstado();
+    renderizarTudo();
+  }
+
+  function marcarTodosComoPagos() {
+    const c = obterContratanteAtivo();
+    if (!c) return;
+    registrarDeshacer();
+    const dados = obterDadosContratante(c.id);
+    const chaveMes = obterChaveMes();
+    const prefixo = `${chaveMes}-`;
+
+    Object.keys(dados.registros).forEach(chave => {
+      if (chave.startsWith(prefixo) && dados.registros[chave].tipo === 'trabajo') {
+        dados.registros[chave].pago = dados.registros[chave].total;
+      }
+    });
+    dados.adelantosMes[chaveMes] = 0;
+
+    salvarEstado();
+    renderizarTudo();
+  }
+
+  function zerarPagamentosMes() {
+    const c = obterContratanteAtivo();
+    if (!c) return;
+    registrarDeshacer();
+    const dados = obterDadosContratante(c.id);
+    const chaveMes = obterChaveMes();
+    const prefixo = `${chaveMes}-`;
+
+    Object.keys(dados.registros).forEach(chave => {
+      if (chave.startsWith(prefixo) && dados.registros[chave].tipo === 'trabajo') {
+        dados.registros[chave].pago = 0;
+      }
+    });
+    dados.adelantosMes[chaveMes] = 0;
+
+    salvarEstado();
+    renderizarTudo();
+  }
+
+  function cerrarSemana() {
+    const c = obterContratanteAtivo();
+    if (!c) return;
+    const dados = obterDadosContratante(c.id);
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+
+    const inicioSemana = new Date(hoy);
+    inicioSemana.setDate(hoy.getDate() - hoy.getDay());
+
+    let marcadosComoLibre = 0;
+    const cursor = new Date(inicioSemana);
+
+    while (cursor <= hoy) {
+      const chave = formatarChaveData(cursor);
+      if (!dados.registros[chave]) {
+        if (marcadosComoLibre === 0) registrarDeshacer();
+        dados.registros[chave] = { tipo: 'libre', motivo: 'Descanso', horas: 0, tarifaUnitaria: 0, total: 0, pago: 0 };
+        marcadosComoLibre++;
+      }
+      cursor.setDate(cursor.getDate() + 1);
+    }
+
+    salvarEstado();
+    renderizarTudo();
+
+    if (marcadosComoLibre > 0) {
+      alert(`Semana actualizada para ${c.nome}: ${marcadosComoLibre} ${marcadosComoLibre === 1 ? 'día sin marcar se guardó' : 'días sin marcar se guardaron'} como Libre.`);
+    } else {
+      alert(`No había días sin marcar pendientes en esta semana para ${c.nome}.`);
+    }
+  }
+
+  function resetearPasoAviso() {
+    document.getElementById('avisoTextoPaso1').style.display = 'block';
+    document.getElementById('avisoAccionesPaso1').style.display = 'flex';
+    document.getElementById('avisoTextoPaso2').style.display = 'none';
+    document.getElementById('avisoAccionesPaso2').style.display = 'none';
+  }
+
+  function responderNoTrabajoHoy() {
+    const ws = obterWorkspaceUsuario();
+    if (!ws.contratantes || ws.contratantes.length === 0) {
+      document.getElementById('bannerFinDeDia').classList.remove('show');
+      resetearPasoAviso();
+      return;
+    }
+    registrarDeshacer();
+    const chaveHoy = formatarChaveData(new Date());
+    ws.contratantes.forEach(c => {
+      const dados = obterDadosContratante(c.id);
+      if (!dados.registros[chaveHoy]) {
+        dados.registros[chaveHoy] = { tipo: 'libre', motivo: 'Descanso', horas: 0, tarifaUnitaria: 0, total: 0, pago: 0 };
+      }
+    });
+    salvarEstado();
+    document.getElementById('bannerFinDeDia').classList.remove('show');
+    resetearPasoAviso();
+    renderizarTudo();
+  }
+
+  function irPasoQuienTrabajo() {
+    const ws = obterWorkspaceUsuario();
+    if (!ws.contratantes || ws.contratantes.length === 0) {
+      alert('Primero crea un contratante pulsando "+ Nuevo contratante".');
+      return;
+    }
+    const contenedor = document.getElementById('avisoAccionesPaso2');
+    contenedor.innerHTML = '';
+
+    ws.contratantes.forEach(c => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-client-pick';
+      btn.textContent = `${c.nome} (${c.modo === 'hora' ? 'Por hora' : 'Por día'})`;
+      btn.onclick = () => registrarTrabajoHoyParaContratante(c.id);
+      contenedor.appendChild(btn);
+    });
+
+    const btnVolver = document.createElement('button');
+    btnVolver.type = 'button';
+    btnVolver.className = 'btn-later';
+    btnVolver.textContent = 'Volver';
+    btnVolver.onclick = resetearPasoAviso;
+    contenedor.appendChild(btnVolver);
+
+    document.getElementById('avisoTextoPaso1').style.display = 'none';
+    document.getElementById('avisoAccionesPaso1').style.display = 'none';
+    document.getElementById('avisoTextoPaso2').style.display = 'block';
+    contenedor.style.display = 'flex';
+  }
+
+  function registrarTrabajoHoyParaContratante(contratanteId) {
+    const ws = obterWorkspaceUsuario();
+    const c = ws.contratantes.find(item => item.id === contratanteId);
+    if (!c) return;
+
+    const dados = obterDadosContratante(c.id);
+    const chaveHoy = formatarChaveData(new Date());
+    const chaveMes = chaveHoy.slice(0, 7);
+
+    let horasDia = 0;
+    if (c.modo === 'hora') {
+      const respuestaHoras = prompt(
+        `¿Cuántas horas trabajaste hoy para ${c.nome}? (${formatarMoeda(c.tarifa)}/h)`,
+        c.horasDefecto ?? 0
+      );
+      if (respuestaHoras === null || isNaN(parseFloat(respuestaHoras))) {
+        return;
+      }
+      horasDia = Math.max(0, +parseFloat(respuestaHoras));
+    }
+
+    registrarDeshacer();
+
+    const totalDia = calcularTotalDia(c, horasDia, c.tarifa);
+    dados.registros[chaveHoy] = {
+      tipo: 'trabajo',
+      horas: horasDia,
+      tarifaUnitaria: c.tarifa,
+      total: totalDia,
+      pago: 0
+    };
+
+    consumirAdelantoComDias(c.id, chaveMes);
+    ws.contratanteAtivoId = c.id;
+
+    salvarEstado();
+    document.getElementById('bannerFinDeDia').classList.remove('show');
+    resetearPasoAviso();
+    sincronizarControlesContratante();
+    renderizarTudo();
+  }
+
+  function posponerAvisoHoy() {
+    const chaveHoy = formatarChaveData(new Date());
+    localStorage.setItem('autonomo_pospuesto_dia', chaveHoy);
+    pospuestoHoy = chaveHoy;
+    document.getElementById('bannerFinDeDia').classList.remove('show');
+    resetearPasoAviso();
+  }
+
+  function solicitarPermisoNotificacion() {
+    if (!('Notification' in window)) {
+      alert("Tu navegador no soporta notificaciones de escritorio, pero el aviso en pantalla seguirá funcionando.");
+      return;
+    }
+
+    Notification.requestPermission().then(permiso => {
+      if (permiso === 'granted') {
+        alert("Notificaciones activadas. Si tienes la página abierta a partir de las 19:00 y no marcaste el día, te avisará.");
+        verificarAvisoFinDeDia(true);
+      } else {
+        alert("Permiso denegado. Seguirás viendo el aviso dentro de la página al final del día.");
+      }
+    });
+  }
+
+  function verificarAvisoFinDeDia(forzarNotif = false) {
+    const ws = obterWorkspaceUsuario();
+    const ahora = new Date();
+    const chaveHoy = formatarChaveData(ahora);
+    const banner = document.getElementById('bannerFinDeDia');
+
+    const algunContratanteSinMarcarHoy = ws.contratantes.length > 0 && ws.contratantes.some(c => {
+      const dados = obterDadosContratante(c.id);
+      return !dados.registros[chaveHoy];
+    });
+
+    const esHoraDeAviso = ahora.getHours() >= HORA_AVISO;
+    const noPospuesto = pospuestoHoy !== chaveHoy;
+
+    if (esHoraDeAviso && algunContratanteSinMarcarHoy && noPospuesto) {
+      banner.classList.add('show');
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        if (forzarNotif || notificadoHoy !== chaveHoy) {
+          new Notification("Control de trabajo", {
+            body: "¿Hoy trabajaste? Entra para marcarlo y elegir para quién."
+          });
+          localStorage.setItem('autonomo_notificado_dia', chaveHoy);
+          notificadoHoy = chaveHoy;
+        }
+      }
+    } else {
+      banner.classList.remove('show');
+      resetearPasoAviso();
+    }
+  }
+
+  function renderizarCalendario() {
+    const c = obterContratanteAtivo();
+    const dados = c ? obterDadosContratante(c.id) : { registros: {}, adelantosMes: {} };
+    const grid = document.getElementById('gridCalendario');
+    const titulo = document.getElementById('mesAnoTitulo');
+    grid.innerHTML = '';
+
+    const ano = dataAtual.getFullYear();
+    const mes = dataAtual.getMonth();
+    const chaveMes = obterChaveMes(dataAtual);
+    const chaveHoje = formatarChaveData(new Date());
+
+    const nomeMes = dataAtual.toLocaleDateString(tx('locale'), { month: 'long', year: 'numeric' });
+    titulo.textContent = nomeMes;
+
+    const primeiroDiaSemana = new Date(ano, mes, 1).getDay();
+    const totalDiasMes = new Date(ano, mes + 1, 0).getDate();
+
+    let contDias = 0, contHoras = 0, contLibres = 0, somaTotal = 0, somaPagoDias = 0, somaPendente = 0;
+
+    for (let i = 0; i < primeiroDiaSemana; i++) {
+      const vazio = document.createElement('div');
+      vazio.className = 'day empty';
+      grid.appendChild(vazio);
+    }
+
+    for (let dia = 1; dia <= totalDiasMes; dia++) {
+      const mesFormatado = String(mes + 1).padStart(2, '0');
+      const diaFormatado = String(dia).padStart(2, '0');
+      const chave = `${ano}-${mesFormatado}-${diaFormatado}`;
+      const info = c ? dados.registros[chave] : null;
+
+      const celula = document.createElement('div');
+      celula.className = 'day';
+      if (chave === chaveHoje) celula.classList.add('today');
+
+      let bodyExtra = '';
+      let badgeOtroContratante = '';
+
+      if (info) {
+        if (info.tipo === 'libre') {
+          contLibres++;
+          bodyExtra = `<div class="day-sub">Libre · ${info.motivo || 'Descanso'}</div>`;
+        } else if (info.tipo === 'trabajo') {
+          const falta = +(info.total - info.pago).toFixed(2);
+          const quitado = falta <= 0;
+
+          celula.classList.add(quitado ? 'pago' : 'pendente');
+          contDias++;
+          contHoras += Number(info.horas) || 0;
+          somaTotal += info.total;
+          somaPagoDias += info.pago;
+          somaPendente += Math.max(0, falta);
+
+          const textoHoras = c && c.modo === 'hora' ? ` · ${formatarHoras(info.horas)}` : '';
+          const textoEstado = quitado ? 'Pagado' : `Falta ${formatarMoeda(falta)}`;
+          bodyExtra = `
+            <div class="day-info money-blur">${formatarMoeda(info.total)}${textoHoras}</div>
+            <div class="day-sub money-blur">${textoEstado}</div>
+          `;
+        }
+      }
+
+      if (!info || info.tipo !== 'trabajo') {
+        const otrosContratantes = obterNombresOtrosContratantesEnDia(chave, c ? c.id : null);
+        if (otrosContratantes.length > 0) {
+          badgeOtroContratante = `<div class="day-otro">Con: ${otrosContratantes.join(', ')}</div>`;
+        }
+      }
+
+      const badgeHoy = chave === chaveHoje ? `<span class="today-badge">HOY</span>` : '';
+
+      celula.innerHTML = `
+        <div class="day-top">
+          <span class="day-num">${dia}</span>
+          ${badgeHoy}
+        </div>
+        ${bodyExtra}
+        ${badgeOtroContratante}
+      `;
+      grid.appendChild(celula);
+    }
+
+    const adelantoRestante = +(dados.adelantosMes[chaveMes] || 0).toFixed(2);
+    const saldoYaCobrado = adelantoRestante > 0 ? -adelantoRestante : +somaPagoDias.toFixed(2);
+
+    const elTotalPago = document.getElementById('totalPago');
+    const elLabelCobrado = document.getElementById('labelYaCobrado');
+
+    elTotalPago.textContent = formatarMoeda(saldoYaCobrado);
+    if (saldoYaCobrado < 0) {
+      elTotalPago.classList.remove('positivo');
+      elTotalPago.classList.add('negativo');
+      elLabelCobrado.textContent = 'Ya Cobrado (Adelanto)';
+    } else {
+      elTotalPago.classList.remove('negativo');
+      elTotalPago.classList.add('positivo');
+      elLabelCobrado.textContent = 'Ya Cobrado (Pagado)';
+    }
+
+    document.getElementById('totalDias').textContent = `${contDias} ${contDias === 1 ? 'día' : 'días'}`;
+    document.getElementById('totalHoras').textContent = formatarHoras(contHoras);
+    document.getElementById('totalLibres').textContent = `${contLibres} ${contLibres === 1 ? 'día' : 'días'}`;
+    document.getElementById('totalGeral').textContent = formatarMoeda(somaTotal);
+    document.getElementById('totalPendente').textContent = formatarMoeda(somaPendente);
+  }
+
+  function renderizarTudo() {
+    atualizarCabeceraUsuario();
+    atualizarIndicadorBackup();
+    renderizarBarraContratantes();
+    renderizarResumenContratantes();
+    renderizarCalendario();
+    verificarAvisoFinDeDia();
+  }
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then((reg) => console.log('Service Worker activo:', reg.scope))
+        .catch((err) => console.error('Error al registrar Service Worker:', err));
+    });
+  }
+
+  document.documentElement.lang = estadoGlobal.idioma;
+  aplicarTextosIdioma();
+  aplicarOcultarValores();
+  aplicarCorFundo(estadoGlobal.corFundoId);
+  atualizarVisibilidadeTelaInicial();
+  sincronizarControlesContratante();
+  atualizarBotaoDeshacer();
+  renderizarTudo();
+  if (estadoGlobal.perfilConfigurado && !estadoGlobal.tourConcluido) {
+    abrirTourGuiado(false);
+  }
+  setInterval(verificarAvisoFinDeDia, 60000);
+</script>
+</body>
+</html>
